@@ -526,6 +526,8 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
             pass
         elif primary_intent == "calendar_delete":
             await handle_calendar_deletion(user, message_text)
+        elif primary_intent == "web_search":
+            await handle_web_search(user, intent_data, message_text)
         
         # For list_show, we don't send the generic response - the show function handles it
         if primary_intent == "list_show":
