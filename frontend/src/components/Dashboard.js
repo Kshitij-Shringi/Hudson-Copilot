@@ -94,6 +94,15 @@ const Dashboard = () => {
     return total > 0 ? Math.round((completed / total) * 100) : 0;
   };
 
+  const handleGoogleCalendarConnect = async () => {
+    try {
+      const response = await axios.get(`${API}/auth/google/login`);
+      window.open(response.data.authorization_url, '_blank');
+    } catch (error) {
+      console.error('Error initiating Google Calendar connection:', error);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
