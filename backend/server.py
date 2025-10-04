@@ -458,8 +458,8 @@ async def handle_telegram_message(telegram_id: int, message_text: str, message_t
         if not user_data:
             # Get user info from Telegram update (if available)
             user_info = {}
-            # Create new user
-            new_user = User(telegram_id=telegram_id, **user_info)
+            # Create new user with IST as default timezone
+            new_user = User(telegram_id=telegram_id, timezone="IST", **user_info)
             user_dict = new_user.dict()
             await db.users.insert_one(user_dict)
             user_data = user_dict
