@@ -454,6 +454,14 @@ class HudsonAPITester:
         # AI Integration Tests
         self.run_test("Gemini API Integration", self.test_gemini_api_integration)
         
+        # CRITICAL ISSUE TESTS - High Priority
+        self.log("\n🔥 CRITICAL ISSUE TESTING - User Reported Problems")
+        self.run_test("Debug Check Reminders Endpoint", self.test_debug_check_reminders_endpoint)
+        self.run_test("Calendar Event Deletion via Chat", self.test_calendar_deletion_webhook_flow)
+        self.run_test("Timezone Handling in Reminders", self.test_timezone_reminder_webhook_flow)
+        self.run_test("Web Search Functionality", self.test_web_search_functionality)
+        self.run_test("Improved NLP Intent Recognition", self.test_nlp_intent_recognition)
+        
         # Generate test report
         success_rate = (self.tests_passed / self.tests_run * 100) if self.tests_run > 0 else 0
         
