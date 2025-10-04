@@ -715,8 +715,6 @@ async def check_and_send_due_reminders():
                 if reminder.description:
                     reminder_message += f"\n\n{reminder.description}"
                 
-                reminder_message += "\n\nQuick actions:\n✅ Mark as completed\n🔔 Snooze for 30 minutes\n❌ Dismiss"
-                
                 await send_telegram_message(reminder.telegram_id, reminder_message)
                 
                 # Update reminder status
