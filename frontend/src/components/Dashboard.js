@@ -170,6 +170,7 @@ const Dashboard = () => {
               </button>
               
               <button
+                onClick={() => setShowSettings(!showSettings)}
                 className={`p-2 rounded-lg transition-colors ${
                   isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-100'
                 }`}
