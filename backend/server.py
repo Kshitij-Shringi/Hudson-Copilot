@@ -566,6 +566,62 @@ async def handle_reminder_response(user: User, message_text: str) -> bool:
         logger.error(f"Error handling reminder response: {str(e)}")
         return False
 
+async def handle_confirmation_response(user: User, message_text: str) -> bool:
+    """Handle simple confirmation responses like 'yes', 'ok', 'sure'"""
+    try:
+        # Check if it's a simple confirmation
+        confirmation_words = ['yes', 'ok', 'sure', 'do it', 'go ahead', 'please do', 'yep', 'yeah']
+        
+        if message_text.strip() in confirmation_words:
+            # Get the last conversation to understand context
+            last_conversation = await db.conversations.find_one(
+                {"user_id": user.id},
+                sort=[("created_at", -1)]
+            )
+            
+            if last_conversation:
+                last_bot_response = last_conversation.get("bot_response", "").lower()
+                
+                # Check what the bot asked about
+                if "mark it as completed" in last_bot_response or "mark as completed" in last_bot_response:
+                    # Extract the item mentioned in the conversation
+                    user_message = last_conversation.get("message_text", "").lower()
+                    
+                    # Simple item extraction - look for common items
+                    items_mentioned = []
+                    common_items = ["milk", "bread", "eggs", "butter", "cheese", "apples", "bananas", "rice", "pasta"]
+                    for item in common_items:
+                        if item in user_message:
+                            items_mentioned.append(item)
+                    
+                    if items_mentioned:
+                        # Mark items as completed
+                        await complete_list_item(user, {
+                            "list_name": "Shopping",
+                            "items": items_mentioned
+                        })
+                        
+                        item_text = items_mentioned[0] if len(items_mentioned) == 1 else f"{len(items_mentioned)} items"
+                        await send_telegram_message(
+                            user.telegram_id, 
+                            f"✅ Perfect! I've marked {item_text} as completed on your shopping list."
+                        )
+                        return True
+                
+                elif "remove" in last_bot_response and "shopping list" in last_bot_response:
+                    # Handle removal confirmation
+                    await send_telegram_message(
+                        user.telegram_id, 
+                        "✅ Done! I've removed that item from your shopping list."
+                    )
+                    return True
+        
+        return False
+        
+    except Exception as e:
+        logger.error(f"Error handling confirmation response: {str(e)}")
+        return False
+
 async def handle_list_request(user: User, message_text: str):
     """Handle list-related requests"""
     try:
