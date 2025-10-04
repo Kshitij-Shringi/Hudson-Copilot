@@ -213,23 +213,20 @@ Examples:
         response_text = response.text
         logger.info("Using Gemini API successfully")
         
-        # Extract JSON from response
-        # Remove JSON code blocks if present
-        response_text = response_text.replace('```json', '').replace('```', '')
+        # Parse the classification response
+        response_text = response_text.replace('```json', '').replace('```', '').strip()
         
-        json_start = response_text.find('{')
-        json_end = response_text.rfind('}') + 1
-        
-        if json_start != -1 and json_end != -1:
-            conversational_response = response_text[:json_start].strip()
-            json_response = response_text[json_start:json_end]
-            intent_data = json.loads(json_response)
-        else:
-            conversational_response = response_text
+        try:
+            intent_classification = json.loads(response_text)
+            # Generate appropriate conversational response based on intent
+            conversational_response, intent_data = await generate_response_from_classification(intent_classification, user_message)
+        except json.JSONDecodeError:
+            logger.error(f"Failed to parse classification JSON: {response_text}")
+            conversational_response = "I understand you're trying to tell me something, but I'm having trouble processing it right now."
             intent_data = {
-                "confidence": 0.5,
+                "confidence": 0.3,
                 "primary_intent": "general_chat",
-                "understanding": "Unable to parse specific intent",
+                "understanding": "Failed to classify intent",
                 "actions": [],
                 "context_updates": {},
                 "needs_clarification": True,
