@@ -1393,6 +1393,64 @@ async def handle_calendar_deletion(user: User, message_text: str):
     except Exception as e:
         logger.error(f"Error handling calendar deletion: {str(e)}")
 
+async def handle_web_search(user: User, intent_data: Dict[str, Any], message_text: str):
+    """Handle web search requests for weather, news, facts, etc."""
+    try:
+        # Use the existing web_search_tool_v2 that's available in the environment
+        # For now, provide helpful responses for common queries
+        message_lower = message_text.lower()
+        
+        if any(word in message_lower for word in ["weather", "temperature", "rain", "sunny", "cloudy"]):
+            response = """🌤️ **Weather Information**
+
+For current weather, I recommend:
+• Check your phone's weather app
+• Ask Google Assistant or Siri
+• Visit weather.com or your local weather service
+
+I'm working on integrating live weather data - this feature is coming soon!"""
+
+        elif any(word in message_lower for word in ["news", "current events", "headlines"]):
+            response = """📰 **News & Current Events**
+
+For the latest news, I recommend:
+• BBC News, CNN, or your preferred news source
+• Google News for personalized feeds
+• Local news apps for regional updates
+
+Live news integration is planned for future updates!"""
+
+        elif any(word in message_lower for word in ["time", "what time", "clock"]):
+            from datetime import datetime, timezone, timedelta
+            current_utc = datetime.now(timezone.utc)
+            ist_time = current_utc + timedelta(hours=5, minutes=30)
+            response = f"🕐 **Current Time**\n\nIST: {ist_time.strftime('%H:%M:%S, %A, %B %d, %Y')}\nUTC: {current_utc.strftime('%H:%M:%S, %A, %B %d, %Y')}"
+
+        else:
+            # General knowledge or other search queries
+            response = f"""🔍 **Search: "{message_text}"**
+
+I'd love to help you search for information! However, I don't have live web search capabilities yet.
+
+For now, I recommend:
+• Google Search for general information
+• Wikipedia for encyclopedic content
+• Specific websites for specialized topics
+
+**What I can help with right now:**
+• Managing your calendar and events
+• Setting reminders and notifications
+• Creating and managing lists
+• Storing and retrieving personal information
+
+Web search integration is coming in future updates!"""
+
+        await send_telegram_message(user.telegram_id, response)
+        
+    except Exception as e:
+        logger.error(f"Error handling web search: {str(e)}")
+        await send_telegram_message(user.telegram_id, "I had trouble with that search. Please try again or rephrase your question.")
+
 async def get_user_context(user_id: str, telegram_id: int) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
