@@ -878,13 +878,16 @@ async def infer_list_operation_from_message(user: User, message: str):
     except Exception as e:
         logger.error(f"Error inferring list operation: {str(e)}")
 
-async def get_user_context(user_id: str) -> Dict[str, Any]:
+async def get_user_context(user_id: str, telegram_id: int) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
-        # Get recent conversations
+        # Get recent conversations (last 5 messages for better context)
         recent_conversations = await db.conversations.find(
             {"user_id": user_id}
         ).sort("created_at", -1).limit(5).to_list(length=5)
+        
+        # Reverse to get chronological order
+        recent_conversations = list(reversed(recent_conversations))
         
         # Get user memories
         memories = await db.memories.find({"user_id": user_id}).to_list(length=50)
@@ -901,8 +904,21 @@ async def get_user_context(user_id: str) -> Dict[str, Any]:
             "status": "pending"
         }).limit(5).to_list(length=5)
         
+        # Get current shopping list for context
+        current_lists = await db.smart_lists.find({"user_id": user_id}).to_list(length=10)
+        
+        # Format recent conversation history for context
+        conversation_history = []
+        for conv in recent_conversations:
+            conversation_history.append({
+                "user_message": conv.get("message_text", ""),
+                "bot_response": conv.get("bot_response", ""),
+                "timestamp": conv.get("created_at", "")
+            })
+        
         return {
-            "recent_conversations": recent_conversations[-3:] if recent_conversations else [],
+            "conversation_history": conversation_history,
+            "current_lists": current_lists,
             "memories": memories,
             "upcoming_events": upcoming_events,
             "active_reminders": active_reminders
