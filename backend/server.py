@@ -598,11 +598,11 @@ async def check_and_send_due_reminders():
                 reminder = Reminder(**reminder_data)
                 
                 # Send the reminder message
-                reminder_message = f"⏰ **Reminder**\n\n{reminder.title}"
+                reminder_message = f"⏰ REMINDER\n\n{reminder.title}"
                 if reminder.description:
                     reminder_message += f"\n\n{reminder.description}"
                 
-                reminder_message += "\n\n**Quick actions:**\n✅ Mark as completed\n🔔 Snooze for 30 minutes\n❌ Dismiss"
+                reminder_message += "\n\nQuick actions:\n✅ Mark as completed\n🔔 Snooze for 30 minutes\n❌ Dismiss"
                 
                 await send_telegram_message(reminder.telegram_id, reminder_message)
                 
