@@ -204,6 +204,8 @@ Examples:
 - "yes" (after asking about completion) → {{"intent":"confirmation","confidence":0.9,"list_name":"Shopping","items":[],"action":"confirm previous"}}
 - "what's in my shopping list" → {{"intent":"list_show","confidence":0.9,"list_name":"Shopping","items":[],"action":"show list"}}
 - "remind me to call mom" → {{"intent":"reminder","confidence":0.9,"list_name":"","items":[],"action":"create reminder"}}
+- "what can you do" → {{"intent":"help","confidence":0.9,"list_name":"","items":[],"action":"show capabilities"}}
+- "hello" → {{"intent":"general","confidence":0.9,"list_name":"","items":[],"action":"greeting"}}
 
 """
     
