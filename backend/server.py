@@ -695,7 +695,7 @@ async def handle_list_request(user: User, message_text: str):
                         response += f"{i}. {item}\n"
                 
                 if completed_items:
-                    response += f"\n✅ Completed:\n"
+                    response += "\n✅ Completed:\n"
                     for item in completed_items:
                         response += f"• {item}\n"
                 
