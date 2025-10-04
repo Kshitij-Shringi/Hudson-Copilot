@@ -1227,8 +1227,9 @@ async def create_calendar_event_from_intent(user: User, intent_data: Dict[str, A
             body=google_event
         ).execute()
         
-        # Format confirmation message
-        formatted_time = event_datetime.strftime('%A, %B %d at %H:%M UTC')
+        # Format confirmation message (convert to IST for display)
+        ist_time = event_datetime + timedelta(hours=5, minutes=30)
+        formatted_time = ist_time.strftime('%A, %B %d at %H:%M IST')
         await send_telegram_message(
             user.telegram_id, 
             f"✅ Created '{event_title}' on {formatted_time}"
