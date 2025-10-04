@@ -990,6 +990,86 @@ async def infer_list_operation_from_message(user: User, message: str):
     except Exception as e:
         logger.error(f"Error inferring list operation: {str(e)}")
 
+async def process_intent_actions(user: User, intent_data: Dict[str, Any]):
+    """Process actions based on classified intent"""
+    try:
+        primary_intent = intent_data.get("primary_intent", "")
+        actions = intent_data.get("actions", [])
+        
+        for action in actions:
+            parameters = action.get("parameters", {})
+            list_name = parameters.get("list_name", "Shopping")
+            items = parameters.get("items", [])
+            
+            if primary_intent == "list_add":
+                await add_items_to_list(user, {"list_name": list_name, "items": items})
+            elif primary_intent == "list_remove":
+                await remove_items_from_list(user, {"list_name": list_name, "items": items})
+            elif primary_intent == "list_complete":
+                await complete_list_item(user, {"list_name": list_name, "items": items})
+            elif primary_intent == "list_show":
+                await show_list_to_user(user, list_name)
+                
+    except Exception as e:
+        logger.error(f"Error processing intent actions: {str(e)}")
+
+async def process_reminder_intent(user: User, message_text: str):
+    """Process reminder creation from message"""
+    try:
+        # Extract reminder text
+        title = message_text
+        if "remind me to" in message_text.lower():
+            title = message_text.lower().replace("remind me to", "").strip()
+        elif "remind me" in message_text.lower():
+            title = message_text.lower().replace("remind me", "").strip()
+        
+        await create_reminder_from_action(user, {"title": title})
+        
+    except Exception as e:
+        logger.error(f"Error processing reminder intent: {str(e)}")
+
+async def process_confirmation_intent(user: User, intent_data: Dict[str, Any]):
+    """Process user confirmation"""
+    try:
+        # This would handle confirmations like "yes" responses
+        # Implementation depends on what was being confirmed
+        logger.info("Processing confirmation intent")
+        
+    except Exception as e:
+        logger.error(f"Error processing confirmation intent: {str(e)}")
+
+async def show_list_to_user(user: User, list_name: str):
+    """Show list contents to user"""
+    try:
+        existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+        
+        if existing_list and existing_list.get("items"):
+            items = existing_list.get("items", [])
+            incomplete_items = [item["text"] for item in items if not item.get("completed", False)]
+            completed_items = [item["text"] for item in items if item.get("completed", False)]
+            
+            response = f"📝 {list_name.upper()} LIST\n\n"
+            
+            if incomplete_items:
+                response += "📋 Items to get:\n"
+                for i, item in enumerate(incomplete_items, 1):
+                    response += f"{i}. {item}\n"
+            
+            if completed_items:
+                response += "\n✅ Completed:\n"
+                for item in completed_items:
+                    response += f"• {item}\n"
+            
+            if not incomplete_items and not completed_items:
+                response += "Your list is empty."
+        else:
+            response = f"Your {list_name.lower()} list is empty."
+        
+        await send_telegram_message(user.telegram_id, response)
+        
+    except Exception as e:
+        logger.error(f"Error showing list to user: {str(e)}")
+
 async def get_user_context(user_id: str, telegram_id: int) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
