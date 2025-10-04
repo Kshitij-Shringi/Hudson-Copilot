@@ -694,16 +694,8 @@ async def process_llm_actions(user: User, intent_data: Dict[str, Any], original_
     try:
         actions = intent_data.get("actions", [])
         
-        # Handle different types of requests with fallback logic
+        # Handle fallback reminder creation (only if not already handled)
         message_lower = original_message.lower()
-        
-        # List requests - check and create lists (check this FIRST to avoid double processing)
-        if any(phrase in message_lower for phrase in ["add", "shopping list", "grocery list", "what's in my", "list items", "whats in my"]):
-            if any(phrase in message_lower for phrase in ["add", "shopping", "grocery", "list"]):
-                await handle_list_request(user, original_message)
-                return  # Exit early to avoid double processing
-        
-        # Reminder requests (only if not a list request)
         if "remind me" in message_lower:
             title = original_message
             if "remind me to" in message_lower:
