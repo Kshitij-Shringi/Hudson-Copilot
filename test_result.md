@@ -231,7 +231,9 @@
 
 ## test_plan:
   current_focus:
-    - "All high priority tasks completed"
+    - "Bot Message Processing Pipeline"
+    - "Timezone System After pytz Fix"
+    - "LLM Classification and Response Generation"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
