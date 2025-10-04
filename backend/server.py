@@ -1260,7 +1260,7 @@ async def show_calendar_events(user: User):
                 display_time = f" at {time_str} {tz_abbr}"
                 
                 # Use local datetime for grouping
-                event_dt = ist_dt
+                event_dt = local_dt
             else:  # all-day
                 event_dt = datetime.fromisoformat(start)
                 date_str = event_dt.strftime('%Y-%m-%d')
