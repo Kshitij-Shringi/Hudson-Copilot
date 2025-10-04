@@ -197,7 +197,7 @@ Respond ONLY with a JSON object (no other text):
   "action": "what user wants to do"
 }}
 
-Required JSON structure:
+Examples:
 {{
     "confidence": 0.85,
     "primary_intent": "calendar_management|reminder_system|list_management|information_search|memory_storage|social_coordination|system_control|general_chat",
