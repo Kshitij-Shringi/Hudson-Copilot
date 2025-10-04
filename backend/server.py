@@ -368,8 +368,20 @@ async def generate_response_from_classification(intent_classification: Dict[str,
             conversational_response = f"📅 I'll schedule '{items[0]}' for you!"
         elif intent == "timezone":
             conversational_response = "🌍 We're working in IST (Indian Standard Time, UTC+5:30)"
-        elif intent == "memory":
-            conversational_response = "🧠 Got it! I'll remember that information for you."
+        elif intent == "memory_store":
+            conversational_response = "🧠 Got it! I'll remember that for you."
+        elif intent == "memory_retrieve":
+            conversational_response = ""  # Will be filled by memory retrieval
+        elif intent == "greeting":
+            conversational_response = "Hello! 👋 Great to see you! How can I help you today?"
+        elif intent == "farewell":
+            conversational_response = "Goodbye! 👋 Have a great day! Feel free to message me anytime."
+        elif intent == "weather":
+            conversational_response = "🌤️ I'd love to help with weather, but I need to connect to a weather service first. For now, you can check your local weather app!"
+        elif intent == "question":
+            conversational_response = "I'm doing great! 😊 I'm here and ready to help you with your calendar, lists, reminders, and more!"
+        elif intent == "calendar_delete":
+            conversational_response = "📅 I can help you delete calendar events. Which event would you like to remove?"
         elif "what can you do" in user_message.lower() or "help" in user_message.lower():
             conversational_response = """I can help you with:
 • 📝 Manage shopping lists, task lists, and work lists
