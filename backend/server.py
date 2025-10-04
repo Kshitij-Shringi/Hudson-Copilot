@@ -725,12 +725,27 @@ async def startup_event():
     except Exception as e:
         logger.error(f"Telegram bot connection failed: {str(e)}")
     
-    # Test Gemini API
+    # Test LLM APIs
     try:
         test_response = gemini_model.generate_content("Say 'API connected' and nothing else")
         logger.info("Gemini API connected successfully")
     except Exception as e:
         logger.error(f"Gemini API connection failed: {str(e)}")
+        
+        # Test Emergent LLM fallback
+        try:
+            from emergentintegrations.llm.chat import LlmChat, UserMessage
+            chat = LlmChat(
+                api_key=os.environ.get('EMERGENT_LLM_KEY'),
+                session_id="test_session",
+                system_message="Test"
+            ).with_model("openai", "gpt-4o-mini")
+            
+            test_msg = UserMessage(text="Say hello")
+            response = await chat.send_message(test_msg)
+            logger.info("Emergent LLM fallback connected successfully")
+        except Exception as fallback_error:
+            logger.error(f"Emergent LLM fallback also failed: {str(fallback_error)}")
 
 @app.on_event("shutdown")
 async def shutdown_event():
