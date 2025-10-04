@@ -592,21 +592,34 @@ async def handle_list_request(user: User, message_text: str):
             await send_telegram_message(user.telegram_id, response)
         
         # Check if user is adding items
-        elif "add" in message_lower and "to" in message_lower:
-            # Extract items to add
+        elif "add" in message_lower and any(prep in message_lower for prep in ["to", "in"]):
+            # Extract items to add - handle both "add X to Y" and "add X in Y" patterns
             if "add" in message_lower:
-                add_part = message_lower.split("add", 1)[1]
-                if " to " in add_part:
+                add_part = message_lower.split("add", 1)[1].strip()
+                
+                # Handle different prepositions
+                items_part = ""
+                if " to my " in add_part:
+                    items_part = add_part.split(" to my ")[0].strip()
+                elif " to " in add_part:
                     items_part = add_part.split(" to ")[0].strip()
-                    # Split by common separators
-                    items_to_add = []
-                    for separator in [" and ", ", ", ","]:
-                        if separator in items_part:
-                            items_to_add = [item.strip() for item in items_part.split(separator)]
-                            break
-                    
-                    if not items_to_add:
-                        items_to_add = [items_part.strip()]
+                elif " in my " in add_part:
+                    items_part = add_part.split(" in my ")[0].strip()
+                elif " in " in add_part:
+                    items_part = add_part.split(" in ")[0].strip()
+                
+                # Clean up quotes and extra characters
+                items_part = items_part.replace('"', '').replace("'", "").strip()
+                
+                # Split by common separators
+                items_to_add = []
+                for separator in [" and ", ", ", ","]:
+                    if separator in items_part:
+                        items_to_add = [item.strip() for item in items_part.split(separator)]
+                        break
+                
+                if not items_to_add and items_part:
+                    items_to_add = [items_part.strip()]
                     
                     # Get or create list
                     existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
