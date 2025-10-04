@@ -873,6 +873,12 @@ async def startup_event():
 @app.on_event("shutdown")
 async def shutdown_event():
     """Cleanup on shutdown"""
+    try:
+        scheduler.shutdown()
+        logger.info("Reminder scheduler stopped")
+    except Exception as e:
+        logger.error(f"Error stopping scheduler: {str(e)}")
+    
     client.close()
     logger.info("Hudson API shutting down...")
 
