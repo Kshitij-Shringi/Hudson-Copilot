@@ -467,16 +467,30 @@ async def process_llm_actions(user: User, intent_data: Dict[str, Any]):
 async def create_reminder_from_action(user: User, parameters: Dict[str, Any]):
     """Create reminder from LLM action"""
     try:
+        # Parse the datetime from natural language
+        datetime_str = parameters.get("datetime", "")
+        if datetime_str:
+            try:
+                reminder_datetime = datetime.fromisoformat(datetime_str)
+            except:
+                reminder_datetime = parse_natural_datetime(datetime_str)
+        else:
+            reminder_datetime = parse_natural_datetime(parameters.get("title", ""))
+        
         reminder = Reminder(
             user_id=user.id,
             telegram_id=user.telegram_id,
             title=parameters.get("title", "Reminder"),
             description=parameters.get("description"),
-            reminder_datetime=datetime.fromisoformat(parameters.get("datetime")),
+            reminder_datetime=reminder_datetime,
             is_recurring=parameters.get("is_recurring", False),
             recurrence_pattern=parameters.get("recurrence_pattern")
         )
-        await db.reminders.insert_one(reminder.dict())
+        
+        reminder_dict = reminder.dict()
+        await db.reminders.insert_one(reminder_dict)
+        
+        logger.info(f"Created reminder '{reminder.title}' for {reminder_datetime}")
         
     except Exception as e:
         logger.error(f"Error creating reminder: {str(e)}")
