@@ -1625,9 +1625,9 @@ async def create_reminder_from_action(user: User, parameters: Dict[str, Any]):
             try:
                 reminder_datetime = datetime.fromisoformat(datetime_str)
             except:
-                reminder_datetime = parse_natural_datetime(datetime_str)
+                reminder_datetime = parse_natural_datetime(datetime_str, user.timezone)
         else:
-            reminder_datetime = parse_natural_datetime(parameters.get("title", ""))
+            reminder_datetime = parse_natural_datetime(parameters.get("title", ""), user.timezone)
         
         reminder = Reminder(
             user_id=user.id,
