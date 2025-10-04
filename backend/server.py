@@ -198,27 +198,12 @@ Respond ONLY with a JSON object (no other text):
 }}
 
 Examples:
-{{
-    "confidence": 0.85,
-    "primary_intent": "calendar_management|reminder_system|list_management|information_search|memory_storage|social_coordination|system_control|general_chat",
-    "understanding": "Brief description of what the user wants",
-    "actions": [
-        {{
-            "type": "create_reminder|create_event|add_to_list|remove_from_list|show_list|complete_item|create_list|store_memory|search_info",
-            "parameters": {{
-                "list_name": "Shopping|Tasks|Work|General",
-                "items": ["item1", "item2"],
-                "title": "reminder or event title",
-                "datetime": "parsed datetime string"
-            }},
-            "requires_confirmation": false
-        }}
-    ],
-    "context_updates": {{}},
-    "needs_clarification": false,
-    "missing_info": [],
-    "follow_up_suggestion": "Optional suggestion for next steps"
-}}
+- "add milk to shopping list" → {{"intent":"list_add","confidence":0.9,"list_name":"Shopping","items":["milk"],"action":"add items"}}
+- "remove bread from my list" → {{"intent":"list_remove","confidence":0.9,"list_name":"Shopping","items":["bread"],"action":"remove items"}}
+- "I bought the milk" → {{"intent":"list_complete","confidence":0.8,"list_name":"Shopping","items":["milk"],"action":"mark complete"}}
+- "yes" (after asking about completion) → {{"intent":"confirmation","confidence":0.9,"list_name":"Shopping","items":[],"action":"confirm previous"}}
+- "what's in my shopping list" → {{"intent":"list_show","confidence":0.9,"list_name":"Shopping","items":[],"action":"show list"}}
+- "remind me to call mom" → {{"intent":"reminder","confidence":0.9,"list_name":"","items":[],"action":"create reminder"}}
 
 For list operations, use these action types:
 - "add_to_list": Adding items to a list
