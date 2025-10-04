@@ -349,7 +349,7 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         await db.conversations.insert_one(conversation.dict())
         
         # Process actions from LLM response
-        await process_llm_actions(user, llm_response["intent_data"])
+        await process_llm_actions(user, llm_response["intent_data"], message_text)
         
         # Send response to user
         await send_telegram_message(telegram_id, llm_response["conversational_response"])
