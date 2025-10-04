@@ -360,13 +360,14 @@ async def generate_response_from_classification(intent_classification: Dict[str,
             conversational_response = """I can help you with:
 • 📝 Manage shopping lists, task lists, and work lists
 • ⏰ Set reminders for any time
-• 📅 Manage your calendar
+• 📅 Manage your calendar (connect via dashboard)
 • 🧠 Remember your preferences
 
 Just chat naturally - say things like:
 "add milk to shopping list"
 "remind me to call mom at 6pm"  
-"what's in my task list"
+"what's on my calendar today"
+"schedule a meeting tomorrow at 2pm"
 "remove bread from shopping list"
 """
         else:
