@@ -684,6 +684,199 @@ async def handle_list_request(user: User, message_text: str):
         logger.error(f"Error handling list request: {str(e)}")
         await send_telegram_message(user.telegram_id, "I had trouble with that list request. Could you try again?")
 
+async def process_list_operations_from_llm(user: User, intent_data: Dict[str, Any], original_message: str):
+    """Process list operations based on LLM intent classification"""
+    try:
+        actions = intent_data.get("actions", [])
+        
+        for action in actions:
+            action_type = action.get("type", "")
+            parameters = action.get("parameters", {})
+            
+            if action_type == "add_to_list":
+                await add_items_to_list(user, parameters)
+            elif action_type == "remove_from_list":
+                await remove_items_from_list(user, parameters) 
+            elif action_type == "show_list":
+                await show_list_contents(user, parameters)
+            elif action_type == "complete_item":
+                await complete_list_item(user, parameters)
+            elif action_type == "create_list":
+                await create_new_list(user, parameters)
+        
+        # If no specific actions but clear list intent, try to infer from message
+        if not actions:
+            await infer_list_operation_from_message(user, original_message)
+                
+    except Exception as e:
+        logger.error(f"Error processing LLM list operations: {str(e)}")
+
+async def add_items_to_list(user: User, parameters: Dict[str, Any]):
+    """Add items to a list"""
+    try:
+        list_name = parameters.get("list_name", "Shopping")
+        items = parameters.get("items", [])
+        
+        if not items:
+            return
+            
+        # Get or create list
+        existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+        
+        if existing_list:
+            current_items = existing_list.get("items", [])
+            # Add new items (avoid duplicates)
+            for item_text in items:
+                if item_text and not any(existing["text"].lower() == item_text.lower() for existing in current_items):
+                    current_items.append({
+                        "text": item_text,
+                        "completed": False,
+                        "id": str(uuid.uuid4())
+                    })
+            
+            await db.smart_lists.update_one(
+                {"user_id": user.id, "name": list_name},
+                {"$set": {"items": current_items}}
+            )
+        else:
+            # Create new list
+            new_items = []
+            for item_text in items:
+                if item_text:
+                    new_items.append({
+                        "text": item_text,
+                        "completed": False,
+                        "id": str(uuid.uuid4())
+                    })
+            
+            smart_list = SmartList(
+                user_id=user.id,
+                name=list_name,
+                category=list_name.lower(),
+                items=new_items
+            )
+            await db.smart_lists.insert_one(smart_list.dict())
+        
+        logger.info(f"Added {len(items)} items to {list_name} list: {items}")
+        
+    except Exception as e:
+        logger.error(f"Error adding items to list: {str(e)}")
+
+async def remove_items_from_list(user: User, parameters: Dict[str, Any]):
+    """Remove items from a list"""
+    try:
+        list_name = parameters.get("list_name", "Shopping")
+        items_to_remove = parameters.get("items", [])
+        
+        if not items_to_remove:
+            return
+            
+        existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+        
+        if existing_list:
+            current_items = existing_list.get("items", [])
+            # Remove items (case-insensitive matching)
+            updated_items = []
+            for item in current_items:
+                item_text = item.get("text", "").lower()
+                if not any(remove_item.lower() in item_text for remove_item in items_to_remove):
+                    updated_items.append(item)
+            
+            await db.smart_lists.update_one(
+                {"user_id": user.id, "name": list_name},
+                {"$set": {"items": updated_items}}
+            )
+            
+            removed_count = len(current_items) - len(updated_items)
+            logger.info(f"Removed {removed_count} items from {list_name} list")
+        
+    except Exception as e:
+        logger.error(f"Error removing items from list: {str(e)}")
+
+async def complete_list_item(user: User, parameters: Dict[str, Any]):
+    """Mark items as completed in a list"""
+    try:
+        list_name = parameters.get("list_name", "Shopping")
+        items_to_complete = parameters.get("items", [])
+        
+        if not items_to_complete:
+            return
+            
+        existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+        
+        if existing_list:
+            current_items = existing_list.get("items", [])
+            # Mark items as completed
+            for item in current_items:
+                item_text = item.get("text", "").lower()
+                if any(complete_item.lower() in item_text for complete_item in items_to_complete):
+                    item["completed"] = True
+            
+            await db.smart_lists.update_one(
+                {"user_id": user.id, "name": list_name},
+                {"$set": {"items": current_items}}
+            )
+            
+            logger.info(f"Completed items in {list_name} list: {items_to_complete}")
+        
+    except Exception as e:
+        logger.error(f"Error completing list items: {str(e)}")
+
+async def show_list_contents(user: User, parameters: Dict[str, Any]):
+    """Show contents of a list - this is already handled by conversational response"""
+    pass
+
+async def create_new_list(user: User, parameters: Dict[str, Any]):
+    """Create a new empty list"""
+    try:
+        list_name = parameters.get("list_name", "General")
+        category = parameters.get("category", list_name.lower())
+        
+        # Check if list already exists
+        existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+        
+        if not existing_list:
+            smart_list = SmartList(
+                user_id=user.id,
+                name=list_name,
+                category=category,
+                items=[]
+            )
+            await db.smart_lists.insert_one(smart_list.dict())
+            logger.info(f"Created new list: {list_name}")
+        
+    except Exception as e:
+        logger.error(f"Error creating new list: {str(e)}")
+
+async def infer_list_operation_from_message(user: User, message: str):
+    """Fallback: infer list operation from message text"""
+    try:
+        message_lower = message.lower()
+        
+        # Simple inference for common operations
+        if "remove" in message_lower or "delete" in message_lower:
+            # Extract item and list name
+            if "from" in message_lower:
+                parts = message_lower.split("from")
+                if len(parts) >= 2:
+                    item_part = parts[0].replace("remove", "").replace("delete", "").strip()
+                    list_part = parts[1].strip()
+                    
+                    # Determine list name
+                    list_name = "Shopping"
+                    if "task" in list_part or "todo" in list_part:
+                        list_name = "Tasks"
+                    elif "work" in list_part:
+                        list_name = "Work"
+                    
+                    await remove_items_from_list(user, {
+                        "list_name": list_name,
+                        "items": [item_part]
+                    })
+        
+    except Exception as e:
+        logger.error(f"Error inferring list operation: {str(e)}")
+
 async def get_user_context(user_id: str) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
