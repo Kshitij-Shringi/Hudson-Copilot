@@ -234,6 +234,205 @@ class HudsonAPITester:
             self.log(f"Response format test error: {str(e)}")
             return False
     
+    def test_debug_check_reminders_endpoint(self) -> bool:
+        """Test the debug check reminders endpoint for calendar deletion functionality"""
+        try:
+            response = self.session.get(f"{self.api_url}/debug/check-reminders")
+            
+            if response.status_code == 200:
+                data = response.json()
+                self.log(f"Debug reminders response: {data}")
+                
+                # Check if response has expected structure for reminder checking
+                if isinstance(data, dict) and ("reminders_checked" in data or "total_reminders" in data or "message" in data):
+                    self.log("Debug check-reminders endpoint working")
+                    return True
+                else:
+                    self.log("Debug check-reminders endpoint response format unexpected")
+                    return False
+            else:
+                self.log(f"Debug check-reminders endpoint failed with status {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log(f"Debug check-reminders test error: {str(e)}")
+            return False
+    
+    def test_calendar_deletion_webhook_flow(self) -> bool:
+        """Test calendar deletion through Telegram webhook"""
+        try:
+            # Test calendar deletion request through webhook
+            webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
+            
+            # Simulate a calendar deletion request
+            test_update = {
+                "update_id": 124,
+                "message": {
+                    "message_id": 2,
+                    "chat": {"id": self.test_telegram_id, "type": "private"},
+                    "from": {"id": self.test_telegram_id, "first_name": "TestUser"},
+                    "date": int(time.time()),
+                    "text": "delete my meeting tomorrow"
+                }
+            }
+            
+            response = self.session.post(webhook_url, json=test_update)
+            
+            # Should process the request (200) even if no calendar is connected
+            if response.status_code == 200:
+                self.log("Calendar deletion webhook flow processed successfully")
+                return True
+            else:
+                self.log(f"Calendar deletion webhook failed with status {response.status_code}")
+                if response.status_code == 500:
+                    try:
+                        error_data = response.json()
+                        self.log(f"Error details: {error_data}")
+                    except:
+                        self.log(f"Error response body: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log(f"Calendar deletion webhook test error: {str(e)}")
+            return False
+    
+    def test_timezone_reminder_webhook_flow(self) -> bool:
+        """Test timezone handling in reminder creation through webhook"""
+        try:
+            webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
+            
+            # Test various timezone expressions that should work in IST
+            timezone_test_messages = [
+                "remind me to call mom at 6:30 pm",
+                "remind me to buy groceries at 18:00",
+                "remind me to check email in 30 minutes",
+                "set reminder for meeting at 2:30 pm tomorrow"
+            ]
+            
+            all_processed = True
+            for i, message in enumerate(timezone_test_messages):
+                test_update = {
+                    "update_id": 125 + i,
+                    "message": {
+                        "message_id": 3 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {"id": self.test_telegram_id, "first_name": "TestUser"},
+                        "date": int(time.time()),
+                        "text": message
+                    }
+                }
+                
+                response = self.session.post(webhook_url, json=test_update)
+                
+                if response.status_code != 200:
+                    self.log(f"Timezone reminder test failed for '{message}' - status: {response.status_code}")
+                    all_processed = False
+                else:
+                    self.log(f"Timezone reminder processed: '{message}'")
+            
+            if all_processed:
+                self.log("All timezone reminder expressions processed successfully")
+                return True
+            else:
+                self.log("Some timezone reminder expressions failed")
+                return False
+                
+        except Exception as e:
+            self.log(f"Timezone reminder webhook test error: {str(e)}")
+            return False
+    
+    def test_web_search_functionality(self) -> bool:
+        """Test web search functionality through webhook"""
+        try:
+            webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
+            
+            # Test web search queries
+            search_queries = [
+                "what's the weather like today",
+                "tell me about artificial intelligence",
+                "what time is it",
+                "latest news"
+            ]
+            
+            all_processed = True
+            for i, query in enumerate(search_queries):
+                test_update = {
+                    "update_id": 130 + i,
+                    "message": {
+                        "message_id": 10 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {"id": self.test_telegram_id, "first_name": "TestUser"},
+                        "date": int(time.time()),
+                        "text": query
+                    }
+                }
+                
+                response = self.session.post(webhook_url, json=test_update)
+                
+                if response.status_code != 200:
+                    self.log(f"Web search test failed for '{query}' - status: {response.status_code}")
+                    all_processed = False
+                else:
+                    self.log(f"Web search query processed: '{query}'")
+            
+            if all_processed:
+                self.log("Web search functionality working")
+                return True
+            else:
+                self.log("Some web search queries failed")
+                return False
+                
+        except Exception as e:
+            self.log(f"Web search functionality test error: {str(e)}")
+            return False
+    
+    def test_nlp_intent_recognition(self) -> bool:
+        """Test improved NLP intent recognition through webhook"""
+        try:
+            webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
+            
+            # Test various intent recognition scenarios
+            intent_test_messages = [
+                "add milk to shopping list",
+                "show me my tasks",
+                "mark bread as completed",
+                "remove eggs from list",
+                "what's on my calendar today",
+                "help me understand what you can do"
+            ]
+            
+            all_processed = True
+            for i, message in enumerate(intent_test_messages):
+                test_update = {
+                    "update_id": 140 + i,
+                    "message": {
+                        "message_id": 20 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {"id": self.test_telegram_id, "first_name": "TestUser"},
+                        "date": int(time.time()),
+                        "text": message
+                    }
+                }
+                
+                response = self.session.post(webhook_url, json=test_update)
+                
+                if response.status_code != 200:
+                    self.log(f"NLP intent test failed for '{message}' - status: {response.status_code}")
+                    all_processed = False
+                else:
+                    self.log(f"NLP intent processed: '{message}'")
+            
+            if all_processed:
+                self.log("NLP intent recognition working")
+                return True
+            else:
+                self.log("Some NLP intent recognition failed")
+                return False
+                
+        except Exception as e:
+            self.log(f"NLP intent recognition test error: {str(e)}")
+            return False
+    
     def run_all_tests(self) -> Dict[str, Any]:
         """Run all backend tests"""
         self.log("🚀 Starting Hudson Backend API Tests")
