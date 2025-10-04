@@ -1909,7 +1909,7 @@ def parse_natural_datetime(text: str) -> datetime:
                     return current_utc + timedelta(hours=hours)
         
         # Default to 1 hour from now
-        return current_time + timedelta(hours=1)
+        return current_utc + timedelta(hours=1)
         
     except Exception as e:
         logger.error(f"Error parsing datetime '{text}': {str(e)}")
