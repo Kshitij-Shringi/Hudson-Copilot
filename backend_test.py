@@ -369,7 +369,11 @@ class HudsonAPITester:
                     "message": {
                         "message_id": 10 + i,
                         "chat": {"id": self.test_telegram_id, "type": "private"},
-                        "from": {"id": self.test_telegram_id, "first_name": "TestUser"},
+                        "from": {
+                            "id": self.test_telegram_id, 
+                            "first_name": "TestUser",
+                            "is_bot": False
+                        },
                         "date": int(time.time()),
                         "text": query
                     }
