@@ -361,7 +361,7 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
             return
             
         # Get user context for LLM
-        user_context = await get_user_context(user.id)
+        user_context = await get_user_context(user.id, telegram_id)
         
         # Always process with LLM first for proper intent recognition
         # Process with LLM
