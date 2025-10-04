@@ -1883,13 +1883,16 @@ def parse_natural_datetime(text: str) -> datetime:
                 elif am_pm == 'am' and hour == 12:
                     hour = 0
                 
-                target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                # Create time in IST
+                target_time_ist = current_ist.replace(hour=hour, minute=minute, second=0, microsecond=0)
                 
                 # If time has passed today, schedule for tomorrow
-                if target_time <= current_time:
-                    target_time += timedelta(days=1)
+                if target_time_ist <= current_ist:
+                    target_time_ist += timedelta(days=1)
                 
-                return target_time
+                # Convert IST back to UTC for storage
+                target_time_utc = target_time_ist - timedelta(hours=5, minutes=30)
+                return target_time_utc
         
         # Handle "in X minutes/hours"
         if "in" in text_lower and ("minute" in text_lower or "hour" in text_lower):
