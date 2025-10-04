@@ -681,6 +681,11 @@ class HudsonAPITester:
         self.run_test("Web Search Functionality", self.test_web_search_functionality)
         self.run_test("Improved NLP Intent Recognition", self.test_nlp_intent_recognition)
         
+        # COMPREHENSIVE TIMEZONE SYSTEM OVERHAUL TESTS
+        self.log("\n🌍 COMPREHENSIVE TIMEZONE SYSTEM TESTING - Complete Overhaul Verification")
+        self.run_test("Comprehensive Timezone System Overhaul", self.test_comprehensive_timezone_system)
+        self.run_test("Timezone Conversion Mathematical Accuracy", self.test_timezone_conversion_accuracy)
+        
         # Generate test report
         success_rate = (self.tests_passed / self.tests_run * 100) if self.tests_run > 0 else 0
         
