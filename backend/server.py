@@ -18,6 +18,8 @@ from telegram.constants import ParseMode
 import google.generativeai as genai
 import jwt
 import hashlib
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.interval import IntervalTrigger
 
 # Load environment variables
 ROOT_DIR = Path(__file__).parent
