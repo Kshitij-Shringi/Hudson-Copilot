@@ -443,10 +443,19 @@ async def get_user_context(user_id: str) -> Dict[str, Any]:
         logger.error(f"Error getting user context: {str(e)}")
         return {}
 
-async def process_llm_actions(user: User, intent_data: Dict[str, Any]):
+async def process_llm_actions(user: User, intent_data: Dict[str, Any], original_message: str):
     """Process actions from LLM response"""
     try:
         actions = intent_data.get("actions", [])
+        
+        # If no actions but it's clearly a reminder request, create one anyway
+        if not actions and intent_data.get("primary_intent") == "reminder_system":
+            # Extract title from original message
+            title = original_message
+            if "remind me to" in original_message.lower():
+                title = original_message.lower().replace("remind me to", "").strip()
+            
+            await create_reminder_from_action(user, {"title": title})
         
         for action in actions:
             action_type = action.get("type")
