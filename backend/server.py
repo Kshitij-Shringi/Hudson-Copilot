@@ -1161,9 +1161,11 @@ async def show_calendar_events(user: User):
             # Parse datetime
             if 'T' in start:  # datetime
                 event_dt = datetime.fromisoformat(start.replace('Z', '+00:00'))
-                date_str = event_dt.strftime('%Y-%m-%d')
-                time_str = event_dt.strftime('%H:%M')
-                display_time = f" at {time_str}"
+                # Convert to IST for display
+                ist_dt = event_dt + timedelta(hours=5, minutes=30)
+                date_str = ist_dt.strftime('%Y-%m-%d')
+                time_str = ist_dt.strftime('%H:%M')
+                display_time = f" at {time_str} IST"
             else:  # all-day
                 event_dt = datetime.fromisoformat(start)
                 date_str = event_dt.strftime('%Y-%m-%d')
