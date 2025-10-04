@@ -264,13 +264,17 @@ class HudsonAPITester:
             # Test calendar deletion request through webhook
             webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
             
-            # Simulate a calendar deletion request
+            # Simulate a calendar deletion request with proper Telegram format
             test_update = {
                 "update_id": 124,
                 "message": {
                     "message_id": 2,
                     "chat": {"id": self.test_telegram_id, "type": "private"},
-                    "from": {"id": self.test_telegram_id, "first_name": "TestUser"},
+                    "from": {
+                        "id": self.test_telegram_id, 
+                        "first_name": "TestUser",
+                        "is_bot": False
+                    },
                     "date": int(time.time()),
                     "text": "delete my meeting tomorrow"
                 }
