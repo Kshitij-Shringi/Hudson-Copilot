@@ -187,7 +187,14 @@ User Context: {json.dumps(user_context, default=str)}
 
 User Message: "{user_message}"
 
-Respond conversationally and then output a JSON object with the following structure:
+IMPORTANT: Provide a friendly conversational response first, then on a new line add the JSON data structure. Do NOT include code blocks or JSON formatting markers.
+
+Example response format:
+I see you want to set a reminder! I'll help you with that right away.
+
+{{"confidence": 0.85, "primary_intent": "reminder_system", "understanding": "User wants to set a reminder", "actions": [], "context_updates": {{}}, "needs_clarification": false, "missing_info": [], "follow_up_suggestion": ""}}
+
+Required JSON structure:
 {{
     "confidence": 0.85,
     "primary_intent": "calendar_management|reminder_system|list_management|information_search|memory_storage|social_coordination|system_control|general_chat",
@@ -204,8 +211,6 @@ Respond conversationally and then output a JSON object with the following struct
     "missing_info": [],
     "follow_up_suggestion": "Optional suggestion for next steps"
 }}
-
-Always respond conversationally first, then provide the JSON.
 """
     
     # Try Gemini first
