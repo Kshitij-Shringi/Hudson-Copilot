@@ -157,6 +157,37 @@ def generate_login_code() -> str:
     """Generate a 6-digit login code"""
     return str(random.randint(100000, 999999))
 
+def convert_utc_to_user_timezone(utc_datetime: datetime, user_timezone: str) -> datetime:
+    """Convert UTC datetime to user's timezone"""
+    if user_timezone == "UTC":
+        return utc_datetime
+    elif user_timezone == "IST" or user_timezone == "Asia/Kolkata":
+        return utc_datetime + timedelta(hours=5, minutes=30)
+    elif user_timezone == "PST" or user_timezone == "America/Los_Angeles":
+        return utc_datetime - timedelta(hours=8)
+    elif user_timezone == "EST" or user_timezone == "America/New_York":
+        return utc_datetime - timedelta(hours=5)
+    elif user_timezone == "GMT" or user_timezone == "Europe/London":
+        return utc_datetime
+    else:
+        # Default to IST for unknown timezones
+        return utc_datetime + timedelta(hours=5, minutes=30)
+
+def get_timezone_abbreviation(user_timezone: str) -> str:
+    """Get timezone abbreviation for display"""
+    if user_timezone == "UTC":
+        return "UTC"
+    elif user_timezone == "IST" or user_timezone == "Asia/Kolkata":
+        return "IST"
+    elif user_timezone == "PST" or user_timezone == "America/Los_Angeles":
+        return "PST"
+    elif user_timezone == "EST" or user_timezone == "America/New_York":
+        return "EST"
+    elif user_timezone == "GMT" or user_timezone == "Europe/London":
+        return "GMT"
+    else:
+        return "IST"  # Default
+
 def create_jwt_token(user_id: str) -> str:
     """Create JWT token for user"""
     payload = {
