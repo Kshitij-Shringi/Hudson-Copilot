@@ -240,9 +240,7 @@
 
 ## test_plan:
   current_focus:
-    - "Bot Message Processing Pipeline"
-    - "Timezone System After pytz Fix"
-    - "LLM Classification and Response Generation"
+    - "All critical issues resolved after pytz fix"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
