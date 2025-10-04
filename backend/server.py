@@ -215,6 +215,9 @@ Always respond conversationally first, then provide the JSON.
         logger.info("Using Gemini API successfully")
         
         # Extract JSON from response
+        # Remove JSON code blocks if present
+        response_text = response_text.replace('```json', '').replace('```', '')
+        
         json_start = response_text.find('{')
         json_end = response_text.rfind('}') + 1
         
