@@ -449,12 +449,17 @@ async def process_llm_actions(user: User, intent_data: Dict[str, Any], original_
         actions = intent_data.get("actions", [])
         
         # If no actions but it's clearly a reminder request, create one anyway
-        if not actions and intent_data.get("primary_intent") == "reminder_system":
+        if "remind me" in original_message.lower():
             # Extract title from original message
             title = original_message
             if "remind me to" in original_message.lower():
-                title = original_message.lower().replace("remind me to", "").strip()
+                title_part = original_message.lower().split("remind me to", 1)[1].strip()
+                title = title_part
+            elif "remind me" in original_message.lower():
+                title_part = original_message.lower().split("remind me", 1)[1].strip()
+                title = title_part
             
+            logger.info(f"Creating fallback reminder: '{title}'")
             await create_reminder_from_action(user, {"title": title})
         
         for action in actions:
