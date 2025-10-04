@@ -197,45 +197,56 @@ def escape_markdown_v2(text: str) -> str:
 async def process_with_llm(user_message: str, user_context: Dict[str, Any]) -> Dict[str, Any]:
     """Process user message with LLM (Gemini -> Emergent LLM fallback)"""
     
-    # Simplified approach - use LLM for intent classification only
-    classification_prompt = f"""Analyze this message and classify the user's intent.
+    # Enhanced LLM prompt for better intent classification
+    classification_prompt = f"""You are an intelligent intent classifier. Analyze the user's message and classify their intent.
 
 User message: "{user_message}"
-Recent conversation: {json.dumps(user_context.get('conversation_history', [])[-2:], default=str)}
+Recent conversation context: {json.dumps(user_context.get('conversation_history', [])[-2:], default=str)}
 
-Respond ONLY with a JSON object (no other text):
+CLASSIFICATION RULES:
+1. Look for the CORE ACTION the user wants, not just keywords
+2. Handle paraphrased requests (different ways to say the same thing)
+3. Consider context from recent conversation
+4. Be flexible with variations in phrasing
 
+INTENT CATEGORIES:
+- list_add: Adding items to any list (shopping, tasks, work, etc.)
+- list_remove: Removing/deleting items from lists
+- list_show: Viewing/displaying list contents  
+- list_complete: Marking items as done/finished/bought
+- calendar_show: Viewing calendar events
+- calendar_add: Creating/scheduling new events
+- calendar_delete: Removing/canceling events
+- reminder: Setting reminders or notifications
+- memory_store: Storing information (passwords, notes, facts)
+- memory_retrieve: Retrieving stored information
+- web_search: Weather, news, facts, general knowledge questions
+- greeting: Hello, hi, good morning
+- farewell: Goodbye, bye, see you later
+- confirmation: Yes, ok, sure, do it (confirming previous action)
+- help: What can you do, help, capabilities
+- timezone: Time zone questions
+- question: Personal questions about the bot
+- general: Everything else
+
+PARAPHRASING EXAMPLES:
+"mark params as done" = list_complete (items: ["params"])
+"remove params from task list" = list_remove (items: ["params"])
+"show items in task list" = list_show (list_name: "Tasks")  
+"delete meeting tomorrow" = calendar_delete
+"cancel tomorrow's meeting" = calendar_delete
+"what's the weather like" = web_search
+"tell me about AI" = web_search
+
+Respond ONLY with valid JSON:
 {{
-  "intent": "reminder|list_add|list_remove|list_show|list_complete|confirmation|help|calendar_show|calendar_add|calendar_delete|timezone|memory_store|memory_retrieve|greeting|farewell|question|weather|news|general",
+  "intent": "list_add|list_remove|list_show|list_complete|calendar_show|calendar_add|calendar_delete|reminder|memory_store|memory_retrieve|web_search|greeting|farewell|confirmation|help|timezone|question|general",
   "confidence": 0.8,
-  "list_name": "Shopping|Tasks|Work|General",
-  "items": ["extracted items"],
-  "action": "what user wants to do"
-}}
-
-Examples:
-- "add milk to shopping list" → {{"intent":"list_add","confidence":0.9,"list_name":"Shopping","items":["milk"],"action":"add items"}}
-- "remove bread from my list" → {{"intent":"list_remove","confidence":0.9,"list_name":"Shopping","items":["bread"],"action":"remove items"}}
-- "I bought the milk" → {{"intent":"list_complete","confidence":0.8,"list_name":"Shopping","items":["milk"],"action":"mark complete"}}
-- "yes" (after asking about completion) → {{"intent":"confirmation","confidence":0.9,"list_name":"Shopping","items":[],"action":"confirm previous"}}
-- "what's in my shopping list" → {{"intent":"list_show","confidence":0.9,"list_name":"Shopping","items":[],"action":"show list"}}
-- "remind me to call mom" → {{"intent":"reminder","confidence":0.9,"list_name":"","items":[],"action":"create reminder"}}
-- "what can you do" → {{"intent":"help","confidence":0.9,"list_name":"","items":[],"action":"show capabilities"}}
-- "hello" → {{"intent":"general","confidence":0.9,"list_name":"","items":[],"action":"greeting"}}
-- "what's on my calendar today" → {{"intent":"calendar_show","confidence":0.9,"list_name":"","items":[],"action":"show calendar"}}
-- "schedule a meeting tomorrow at 2pm" → {{"intent":"calendar_add","confidence":0.9,"list_name":"","items":["meeting"],"action":"create event"}}
-- "what timezone are we in" → {{"intent":"timezone","confidence":0.9,"list_name":"","items":[],"action":"show timezone"}}
-- "wifi password is 123456" → {{"intent":"memory_store","confidence":0.8,"list_name":"","items":[],"action":"store info"}}
-- "what's my wifi password" → {{"intent":"memory_retrieve","confidence":0.8,"list_name":"","items":["wifi password"],"action":"retrieve info"}}
-- "hello" → {{"intent":"greeting","confidence":0.9,"list_name":"","items":[],"action":"greet user"}}
-- "goodbye" → {{"intent":"farewell","confidence":0.9,"list_name":"","items":[],"action":"say goodbye"}}
-- "what's the weather" → {{"intent":"weather","confidence":0.8,"list_name":"","items":[],"action":"get weather"}}
-- "how are you" → {{"intent":"question","confidence":0.7,"list_name":"","items":[],"action":"personal question"}}
-- "delete meeting tomorrow" → {{"intent":"calendar_delete","confidence":0.8,"list_name":"","items":[],"action":"delete event"}}
-
-For any message that doesn't clearly fit the above patterns, classify as "general" with confidence 0.6 and provide a helpful conversational response.
-
-"""
+  "list_name": "Shopping|Tasks|Work|General", 
+  "items": ["extracted item names"],
+  "search_query": "for web_search intent",
+  "action": "brief description"
+}}"""
     
     # Try Gemini first
     try:
