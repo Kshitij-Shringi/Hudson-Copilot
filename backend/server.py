@@ -352,6 +352,10 @@ async def generate_response_from_classification(intent_classification: Dict[str,
             conversational_response = "✅ Done!"
         elif intent == "reminder":
             conversational_response = "⏰ Reminder set!"
+        elif intent == "calendar_show":
+            conversational_response = "📅 Here are your upcoming events:"
+        elif intent == "calendar_add" and items:
+            conversational_response = f"📅 I'll schedule '{items[0]}' for you!"
         elif "what can you do" in user_message.lower() or "help" in user_message.lower():
             conversational_response = """I can help you with:
 • 📝 Manage shopping lists, task lists, and work lists
