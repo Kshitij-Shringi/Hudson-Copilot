@@ -1486,47 +1486,114 @@ def parse_natural_datetime(text: str) -> datetime:
         
         import re
         
-        # Handle specific times like "17:15 IST", "5:30 PM", "5:24 pm"
+        # Handle "tomorrow at Xpm" or "tomorrow at X:XX pm"
+        if "tomorrow" in text_lower:
+            tomorrow = current_time + timedelta(days=1)
+            
+            # Look for time patterns
+            time_patterns = [
+                r'at (\d{1,2})\s*(pm|am)',  # "at 2pm"
+                r'at (\d{1,2}):(\d{2})\s*(pm|am)?',  # "at 2:30pm"
+                r'(\d{1,2})\s*(pm|am)',  # "2pm"
+                r'(\d{1,2}):(\d{2})\s*(pm|am)?'  # "2:30pm"
+            ]
+            
+            for pattern in time_patterns:
+                time_match = re.search(pattern, text_lower)
+                if time_match:
+                    hour = int(time_match.group(1))
+                    minute = int(time_match.group(2)) if len(time_match.groups()) >= 2 and time_match.group(2) and time_match.group(2).isdigit() else 0
+                    am_pm = None
+                    
+                    # Find am/pm in the groups
+                    for group in time_match.groups():
+                        if group and group in ['am', 'pm']:
+                            am_pm = group
+                            break
+                    
+                    # Convert to 24-hour format
+                    if am_pm == 'pm' and hour != 12:
+                        hour += 12
+                    elif am_pm == 'am' and hour == 12:
+                        hour = 0
+                    
+                    # Create tomorrow's date with the specified time (in UTC)
+                    target_time = tomorrow.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                    return target_time
+            
+            # If no time specified, default to 10 AM tomorrow
+            return tomorrow.replace(hour=10, minute=0, second=0, microsecond=0)
+        
+        # Handle "today at Xpm"
+        if "today" in text_lower:
+            # Similar logic for today
+            time_patterns = [
+                r'at (\d{1,2})\s*(pm|am)',
+                r'at (\d{1,2}):(\d{2})\s*(pm|am)?',
+                r'(\d{1,2})\s*(pm|am)',
+                r'(\d{1,2}):(\d{2})\s*(pm|am)?'
+            ]
+            
+            for pattern in time_patterns:
+                time_match = re.search(pattern, text_lower)
+                if time_match:
+                    hour = int(time_match.group(1))
+                    minute = int(time_match.group(2)) if len(time_match.groups()) >= 2 and time_match.group(2) and time_match.group(2).isdigit() else 0
+                    am_pm = None
+                    
+                    for group in time_match.groups():
+                        if group and group in ['am', 'pm']:
+                            am_pm = group
+                            break
+                    
+                    if am_pm == 'pm' and hour != 12:
+                        hour += 12
+                    elif am_pm == 'am' and hour == 12:
+                        hour = 0
+                    
+                    target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                    
+                    # If time has passed today, schedule for tomorrow
+                    if target_time <= current_time:
+                        target_time += timedelta(days=1)
+                    
+                    return target_time
+        
+        # Handle specific times without day context
         time_patterns = [
+            r'at (\d{1,2})\s*(pm|am)',
             r'at (\d{1,2}):(\d{2})\s*(pm|am)?',
-            r'(\d{1,2}):(\d{2})\s*(pm|am)',
+            r'(\d{1,2})\s*(pm|am)',
+            r'(\d{1,2}):(\d{2})\s*(pm|am)?'
         ]
         
         for pattern in time_patterns:
             time_match = re.search(pattern, text_lower)
             if time_match:
                 hour = int(time_match.group(1))
-                minute = int(time_match.group(2))
-                am_pm = time_match.group(3) if len(time_match.groups()) >= 3 else None
+                minute = int(time_match.group(2)) if len(time_match.groups()) >= 2 and time_match.group(2) and time_match.group(2).isdigit() else 0
+                am_pm = None
                 
-                # Convert to 24-hour format if PM/AM specified
-                if am_pm:
-                    if am_pm == 'pm' and hour != 12:
-                        hour += 12
-                    elif am_pm == 'am' and hour == 12:
-                        hour = 0
+                for group in time_match.groups():
+                    if group and group in ['am', 'pm']:
+                        am_pm = group
+                        break
                 
-                # If it's IST, convert to UTC (IST is UTC+5:30)
-                if "ist" in text_lower:
-                    # Create IST time for today
-                    target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
-                    # Convert from IST to UTC (subtract 5:30)
-                    target_time = target_time - timedelta(hours=5, minutes=30)
-                else:
-                    # Assume it's in local timezone (IST) and convert to UTC
-                    target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
-                    # Convert from IST to UTC (subtract 5:30)
-                    target_time = target_time - timedelta(hours=5, minutes=30)
+                if am_pm == 'pm' and hour != 12:
+                    hour += 12
+                elif am_pm == 'am' and hour == 12:
+                    hour = 0
                 
-                # If the time has already passed today, schedule for tomorrow
+                target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                
+                # If time has passed today, schedule for tomorrow
                 if target_time <= current_time:
                     target_time += timedelta(days=1)
-                    
+                
                 return target_time
         
         # Handle "in X minutes/hours"
         if "in" in text_lower and ("minute" in text_lower or "hour" in text_lower):
-            # Extract number and unit
             if "minute" in text_lower:
                 match = re.search(r'in (\d+) minute', text_lower)
                 if match:
@@ -1539,20 +1606,12 @@ def parse_natural_datetime(text: str) -> datetime:
                     hours = int(match.group(1))
                     return current_time + timedelta(hours=hours)
         
-        # Handle "tomorrow" and similar
-        if "tomorrow" in text_lower:
-            return current_time + timedelta(days=1)
-        
-        if "next week" in text_lower:
-            return current_time + timedelta(days=7)
-            
-        # Default to 5 minutes from now if can't parse
-        return current_time + timedelta(minutes=5)
+        # Default to 1 hour from now
+        return current_time + timedelta(hours=1)
         
     except Exception as e:
         logger.error(f"Error parsing datetime '{text}': {str(e)}")
-        # Default fallback
-        return datetime.now(timezone.utc) + timedelta(minutes=5)
+        return datetime.now(timezone.utc) + timedelta(hours=1)
 
 async def send_telegram_message(telegram_id: int, message: str, parse_mode: str = None):
     """Send message to Telegram user"""
