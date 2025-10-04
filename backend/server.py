@@ -2160,6 +2160,25 @@ async def get_google_calendar_service(user_id: str):
         logger.error(f"Error getting Google Calendar service: {str(e)}")
         return None
 
+@api_router.delete("/integrations/google/disconnect")
+async def disconnect_google_calendar(current_user: User = Depends(get_current_user)):
+    """Disconnect Google Calendar integration"""
+    try:
+        result = await db.calendar_integrations.update_one(
+            {"user_id": current_user.id, "provider": "google"},
+            {"$set": {"is_active": False}}
+        )
+        
+        if result.modified_count > 0:
+            logger.info(f"Disconnected Google Calendar for user {current_user.id}")
+            return {"status": "success", "message": "Google Calendar disconnected successfully"}
+        else:
+            return {"status": "error", "message": "No Google Calendar integration found"}
+            
+    except Exception as e:
+        logger.error(f"Error disconnecting Google Calendar: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to disconnect Google Calendar")
+
 # Include router in main app
 app.include_router(api_router)
 
