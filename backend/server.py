@@ -416,7 +416,6 @@ Just chat naturally - I'll understand! 😊"""
 async def handle_reminder_response(user: User, message_text: str) -> bool:
     """Handle user responses to reminders (snooze, complete, dismiss)"""
     try:
-        import re
         
         # Check for snooze requests
         snooze_patterns = [
