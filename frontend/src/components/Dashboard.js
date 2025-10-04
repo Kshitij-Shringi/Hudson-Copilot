@@ -335,8 +335,17 @@ const Dashboard = () => {
                   )}
                   
                   {integrations.google_calendar && (
-                    <div className="text-green-600 text-sm font-medium">
-                      ✅ Connected and Active
+                    <div className="space-y-2">
+                      <div className="text-green-600 text-sm font-medium">
+                        ✅ Connected and Active
+                      </div>
+                      <button 
+                        onClick={() => handleDisconnectCalendar('Google')}
+                        className="w-full bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors text-sm font-medium"
+                        data-testid="disconnect-google-calendar"
+                      >
+                        Disconnect
+                      </button>
                     </div>
                   )}
                 </div>
