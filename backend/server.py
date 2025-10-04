@@ -419,13 +419,17 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         # Process with LLM
         llm_response = await process_with_llm(message_text, user_context)
         
-        # Check if LLM identified this as a list operation
+        # Handle different intents based on LLM classification
         intent_data = llm_response["intent_data"]
         primary_intent = intent_data.get("primary_intent", "")
         
-        if primary_intent == "list_management":
-            # Handle list operations using NLP-identified actions
-            await process_list_operations_from_llm(user, intent_data, message_text)
+        # Process actions based on intent
+        if primary_intent.startswith("list_"):
+            await process_intent_actions(user, intent_data)
+        elif primary_intent == "reminder":
+            await process_reminder_intent(user, message_text)
+        elif primary_intent == "confirmation":
+            await process_confirmation_intent(user, intent_data)
             
             # Save conversation
             conversation = Conversation(
