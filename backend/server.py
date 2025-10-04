@@ -1804,7 +1804,7 @@ def parse_natural_datetime(text: str, user_timezone: str = "UTC") -> datetime:
         
         # Handle "tomorrow at Xpm" or "tomorrow at X:XX pm"
         if "tomorrow" in text_lower:
-            tomorrow_ist = current_ist + timedelta(days=1)
+            tomorrow_local = current_local + timedelta(days=1)
             
             # Look for time patterns
             time_patterns = [
