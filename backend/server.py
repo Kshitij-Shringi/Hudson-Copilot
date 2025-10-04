@@ -554,9 +554,10 @@ async def process_llm_actions(user: User, intent_data: Dict[str, Any], original_
     try:
         actions = intent_data.get("actions", [])
         
-        # If no actions but it's clearly a reminder request, create one anyway
+        # Handle different types of requests with fallback logic
+        
+        # Reminder requests
         if "remind me" in original_message.lower():
-            # Extract title from original message
             title = original_message
             if "remind me to" in original_message.lower():
                 title_part = original_message.lower().split("remind me to", 1)[1].strip()
@@ -567,6 +568,10 @@ async def process_llm_actions(user: User, intent_data: Dict[str, Any], original_
             
             logger.info(f"Creating fallback reminder: '{title}'")
             await create_reminder_from_action(user, {"title": title})
+        
+        # List requests - check and create lists
+        elif any(phrase in original_message.lower() for phrase in ["shopping list", "grocery list", "add to list", "what's in my", "list items"]):
+            await handle_list_request(user, original_message)
         
         for action in actions:
             action_type = action.get("type")
