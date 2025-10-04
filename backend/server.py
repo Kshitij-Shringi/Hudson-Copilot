@@ -1252,11 +1252,12 @@ async def show_calendar_events(user: User):
                 else:
                     event_dt = datetime.fromisoformat(start + '+00:00')
                 
-                # Convert UTC to IST for display
-                ist_dt = event_dt + timedelta(hours=5, minutes=30)
-                date_str = ist_dt.strftime('%Y-%m-%d')
-                time_str = ist_dt.strftime('%H:%M')
-                display_time = f" at {time_str} IST"
+                # Convert UTC to user's timezone for display
+                local_dt = convert_utc_to_user_timezone(event_dt, user.timezone)
+                date_str = local_dt.strftime('%Y-%m-%d')
+                time_str = local_dt.strftime('%H:%M')
+                tz_abbr = get_timezone_abbreviation(user.timezone)
+                display_time = f" at {time_str} {tz_abbr}"
                 
                 # Use IST datetime for grouping
                 event_dt = ist_dt
