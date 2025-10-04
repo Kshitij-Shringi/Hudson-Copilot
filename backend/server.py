@@ -1307,6 +1307,67 @@ async def store_memory_from_message(user: User, message_text: str):
     except Exception as e:
         logger.error(f"Error storing memory: {str(e)}")
 
+async def retrieve_memory_from_message(user: User, intent_data: Dict[str, Any], message_text: str):
+    """Retrieve stored memory based on user query"""
+    try:
+        # Get search terms from intent data or parse from message
+        actions = intent_data.get("actions", [])
+        search_terms = []
+        
+        if actions:
+            parameters = actions[0].get("parameters", {})
+            search_terms = parameters.get("items", [])
+        
+        # If no search terms from actions, try to extract from message
+        if not search_terms:
+            message_lower = message_text.lower()
+            # Common patterns: "what's my X", "whats my X", "my X"
+            if "what's my" in message_lower or "whats my" in message_lower:
+                if "what's my" in message_lower:
+                    search_term = message_lower.split("what's my", 1)[1].strip().rstrip("?")
+                else:
+                    search_term = message_lower.split("whats my", 1)[1].strip().rstrip("?")
+                search_terms = [search_term]
+        
+        if not search_terms:
+            await send_telegram_message(user.telegram_id, "What information are you looking for?")
+            return
+        
+        # Search for matching memories
+        memories_found = []
+        for search_term in search_terms:
+            memories = await db.memories.find({
+                "user_id": user.id,
+                "key": {"$regex": search_term, "$options": "i"}
+            }).to_list(length=10)
+            memories_found.extend(memories)
+        
+        if memories_found:
+            response = "🧠 Here's what I remember:\n\n"
+            for memory in memories_found[:5]:  # Limit to 5 results
+                key = memory.get("key", "")
+                value = memory.get("value", "")
+                response += f"• {key}: {value}\n"
+        else:
+            response = f"🤔 I don't have any stored information about '{search_terms[0]}'. You can tell me by saying something like 'my {search_terms[0]} is [value]'"
+        
+        await send_telegram_message(user.telegram_id, response)
+        
+    except Exception as e:
+        logger.error(f"Error retrieving memory: {str(e)}")
+        await send_telegram_message(user.telegram_id, "I had trouble finding that information.")
+
+async def handle_calendar_deletion(user: User, message_text: str):
+    """Handle calendar event deletion requests"""
+    try:
+        await send_telegram_message(
+            user.telegram_id, 
+            "📅 Calendar deletion feature is coming soon! For now, you can delete events directly in Google Calendar."
+        )
+        
+    except Exception as e:
+        logger.error(f"Error handling calendar deletion: {str(e)}")
+
 async def get_user_context(user_id: str, telegram_id: int) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
