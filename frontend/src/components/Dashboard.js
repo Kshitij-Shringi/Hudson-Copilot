@@ -45,12 +45,13 @@ const Dashboard = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [events, reminders, lists, memories, conversations] = await Promise.all([
+      const [events, reminders, lists, memories, conversations, integrationsStatus] = await Promise.all([
         axios.get(`${API}/events`),
         axios.get(`${API}/reminders`),
         axios.get(`${API}/lists`),
         axios.get(`${API}/memories`),
-        axios.get(`${API}/conversations`)
+        axios.get(`${API}/conversations`),
+        axios.get(`${API}/integrations/status`)
       ]);
 
       setData({
@@ -60,6 +61,8 @@ const Dashboard = () => {
         memories: memories.data,
         conversations: conversations.data
       });
+      
+      setIntegrations(integrationsStatus.data);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     } finally {
