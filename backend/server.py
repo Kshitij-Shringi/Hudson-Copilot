@@ -1870,15 +1870,15 @@ def parse_natural_datetime(text: str, user_timezone: str = "UTC") -> datetime:
                     elif am_pm == 'am' and hour == 12:
                         hour = 0
                     
-                    # Create today's time in IST
-                    target_time_ist = current_ist.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                    # Create today's time in user's timezone
+                    target_time_local = current_local.replace(hour=hour, minute=minute, second=0, microsecond=0)
                     
                     # If time has passed today, schedule for tomorrow
-                    if target_time_ist <= current_ist:
-                        target_time_ist += timedelta(days=1)
+                    if target_time_local <= current_local:
+                        target_time_local += timedelta(days=1)
                     
-                    # Convert IST back to UTC for storage
-                    target_time_utc = target_time_ist - timedelta(hours=5, minutes=30)
+                    # Convert user's timezone back to UTC for storage
+                    target_time_utc = target_time_local - timezone_offset
                     return target_time_utc
         
         # Handle specific times without day context
