@@ -1493,8 +1493,9 @@ async def handle_calendar_deletion(user: User, message_text: str):
                 start = event['start'].get('dateTime', event['start'].get('date'))
                 if 'T' in start:
                     event_dt = datetime.fromisoformat(start.replace('Z', '+00:00'))
-                    ist_dt = event_dt + timedelta(hours=5, minutes=30)
-                    time_str = ist_dt.strftime('%m/%d at %H:%M IST')
+                    local_dt = convert_utc_to_user_timezone(event_dt, user.timezone)
+                    tz_abbr = get_timezone_abbreviation(user.timezone)
+                    time_str = local_dt.strftime(f'%m/%d at %H:%M {tz_abbr}')
                 else:
                     time_str = start
                 response += f"{i}. {title} ({time_str})\n"
