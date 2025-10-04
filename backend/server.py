@@ -542,17 +542,17 @@ async def handle_list_request(user: User, message_text: str):
                 response = f"📝 **{list_name} List**\n\n"
                 
                 if incomplete_items:
-                    response += "**To do:**\n"
-                    for item in incomplete_items:
-                        response += f"• {item}\n"
+                    response += "📋 **Items to get:**\n"
+                    for i, item in enumerate(incomplete_items, 1):
+                        response += f"{i}. {item}\n"
                 
                 if completed_items:
-                    response += f"\n**Completed:**\n"
+                    response += f"\n✅ **Completed:**\n"
                     for item in completed_items:
-                        response += f"✅ {item}\n"
+                        response += f"• {item}\n"
                 
                 if not incomplete_items and not completed_items:
-                    response += "Your list is empty. Add items by saying 'add [item] to [list name]'"
+                    response += "Your list is empty."
             else:
                 response = f"Your {list_name.lower()} list is empty. Add items by saying 'add [item] to {list_name.lower()} list'"
             
