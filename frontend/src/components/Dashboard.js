@@ -104,6 +104,23 @@ const Dashboard = () => {
     }
   };
 
+  const handleDisconnectCalendar = async (provider) => {
+    if (confirm(`Are you sure you want to disconnect ${provider} Calendar?`)) {
+      try {
+        // TODO: Implement disconnect API endpoint
+        console.log(`Disconnecting ${provider} calendar...`);
+        // Refresh integration status
+        fetchDashboardData();
+      } catch (error) {
+        console.error(`Error disconnecting ${provider} calendar:`, error);
+      }
+    }
+  };
+
+  const handleCardClick = (tabName) => {
+    setActiveTab(tabName);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
