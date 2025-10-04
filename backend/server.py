@@ -189,12 +189,13 @@ Recent conversation: {json.dumps(user_context.get('conversation_history', [])[-2
 
 Respond ONLY with a JSON object (no other text):
 
-IMPORTANT: Provide a friendly conversational response first, then on a new line add the JSON data structure. Do NOT include code blocks or JSON formatting markers.
-
-Example for confirmation responses:
-Perfect! I've marked milk as completed on your shopping list.
-
-{{"confidence": 0.95, "primary_intent": "list_management", "understanding": "User confirmed to mark milk as completed", "actions": [{{"type": "complete_item", "parameters": {{"list_name": "Shopping", "items": ["milk"]}}, "requires_confirmation": false}}], "context_updates": {{}}, "needs_clarification": false, "missing_info": [], "follow_up_suggestion": ""}}
+{{
+  "intent": "reminder|list_add|list_remove|list_show|list_complete|confirmation|general",
+  "confidence": 0.8,
+  "list_name": "Shopping|Tasks|Work|General",
+  "items": ["extracted items"],
+  "action": "what user wants to do"
+}}
 
 Required JSON structure:
 {{
