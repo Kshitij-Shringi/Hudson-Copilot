@@ -497,13 +497,13 @@ async def update_list_from_action(user: User, parameters: Dict[str, Any]):
     except Exception as e:
         logger.error(f"Error updating list: {str(e)}")
 
-async def send_telegram_message(telegram_id: int, message: str, parse_mode: str = "Markdown"):
+async def send_telegram_message(telegram_id: int, message: str, parse_mode: str = None):
     """Send message to Telegram user"""
     try:
+        # Send without parse_mode to avoid formatting issues
         await bot.send_message(
             chat_id=telegram_id,
-            text=message,
-            parse_mode=parse_mode
+            text=message
         )
         
         # Log sent message
