@@ -255,7 +255,7 @@ Examples:
             system_message="You are Hudson, a conversational personal assistant."
         ).with_model("openai", "gpt-4o-mini")
         
-        user_msg = UserMessage(text=system_prompt)
+        user_msg = UserMessage(text=classification_prompt)
         response = await chat.send_message(user_msg)
         
         logger.info("Using Emergent LLM fallback successfully")
