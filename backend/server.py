@@ -1900,7 +1900,7 @@ def parse_natural_datetime(text: str) -> datetime:
                 match = re.search(r'in (\d+) minute', text_lower)
                 if match:
                     minutes = int(match.group(1))
-                    return current_time + timedelta(minutes=minutes)
+                    return current_utc + timedelta(minutes=minutes)
             
             if "hour" in text_lower:
                 match = re.search(r'in (\d+) hour', text_lower)
