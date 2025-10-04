@@ -356,10 +356,20 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         
         # List requests - check and create lists (check this FIRST to avoid double processing)
         message_lower = message_text.lower()
-        if any(phrase in message_lower for phrase in ["add", "shopping list", "grocery list", "what's in my", "list items", "whats in my"]):
-            if any(phrase in message_lower for phrase in ["add", "shopping", "grocery", "list"]):
-                await handle_list_request(user, message_text)
-                message_handled = True
+        list_keywords = ["shopping list", "grocery list", "task list", "work list", "todo list"]
+        list_operations = ["add", "what's in my", "whats in my", "show me my", "list items in"]
+        
+        # Check if it's a list-related message
+        has_list_keyword = any(keyword in message_lower for keyword in list_keywords)
+        has_list_operation = any(operation in message_lower for operation in list_operations)
+        
+        # Also check for "add X in my Y list" or "add X to Y list" patterns
+        add_pattern_match = ("add" in message_lower and 
+                           ("in my" in message_lower or "to my" in message_lower or "to shopping" in message_lower or "in shopping" in message_lower))
+        
+        if has_list_keyword or (has_list_operation and "list" in message_lower) or add_pattern_match:
+            await handle_list_request(user, message_text)
+            message_handled = True
         
         # Only process with LLM if not handled by specialized handlers
         if not message_handled:
