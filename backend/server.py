@@ -1673,6 +1673,31 @@ async def get_conversations(current_user: User = Depends(get_current_user)):
     ).sort("created_at", -1).limit(50).to_list(length=50)
     return [Conversation(**conversation) for conversation in conversations]
 
+@api_router.get("/integrations/status")
+async def get_integration_status(current_user: User = Depends(get_current_user)):
+    """Get status of user's integrations"""
+    try:
+        integrations = {
+            "google_calendar": False,
+            "outlook_calendar": False
+        }
+        
+        # Check Google Calendar integration
+        google_integration = await db.calendar_integrations.find_one({
+            "user_id": current_user.id,
+            "provider": "google",
+            "is_active": True
+        })
+        
+        if google_integration:
+            integrations["google_calendar"] = True
+        
+        return integrations
+        
+    except Exception as e:
+        logger.error(f"Error getting integration status: {str(e)}")
+        return {"google_calendar": False, "outlook_calendar": False}
+
 @api_router.post("/webhook/telegram/{secret}")
 async def telegram_webhook(secret: str, request: Request):
     """Handle Telegram webhook"""
