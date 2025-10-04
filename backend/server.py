@@ -484,6 +484,11 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
             await show_calendar_events(user)
         elif primary_intent == "calendar_add":
             await create_calendar_event_from_intent(user, intent_data, message_text)
+        elif primary_intent == "timezone":
+            # Response already handled in generate_response_from_classification
+            pass
+        elif primary_intent == "memory":
+            await store_memory_from_message(user, message_text)
         
         # For list_show, we don't send the generic response - the show function handles it
         if primary_intent == "list_show":
