@@ -181,7 +181,8 @@ def escape_markdown_v2(text: str) -> str:
 async def process_with_llm(user_message: str, user_context: Dict[str, Any]) -> Dict[str, Any]:
     """Process user message with LLM (Gemini -> Emergent LLM fallback)"""
     
-    system_prompt = f"""You are Hudson, a conversational personal assistant. You help users manage their calendar, reminders, tasks, and personal information through natural conversation.
+    # Simplified approach - use LLM for intent classification only
+    classification_prompt = f"""Analyze this message and classify the user's intent.
 
 CONVERSATION CONTEXT: {json.dumps(user_context.get('conversation_history', []), default=str)}
 CURRENT USER LISTS: {json.dumps(user_context.get('current_lists', []), default=str)}
