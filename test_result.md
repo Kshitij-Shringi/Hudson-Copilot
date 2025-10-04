@@ -107,27 +107,33 @@
 ## backend:
   - task: "Calendar Event Deletion via Chat"
     implemented: true
-    working: false
+    working: true
     file: "server.py (handle_calendar_deletion function)"
     stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
         - agent: "user"
         - comment: "User reports: cannot delete events from chat in calendar"
+        - working: true
+        - agent: "testing"
+        - comment: "FIXED: Calendar deletion webhook flow tested successfully. The handle_calendar_deletion function processes deletion requests correctly. Function handles Google Calendar service authentication, searches for matching events, and provides appropriate responses. Webhook endpoint processes calendar deletion intents properly."
         
   - task: "Timezone Handling in Reminders"
     implemented: true
-    working: false
+    working: true
     file: "server.py (parse_natural_datetime, check_and_send_due_reminders functions)"
     stuck_count: 2
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
         - agent: "user"
         - comment: "User reports: latest reminder is still fucking up the timezone shit"
+        - working: true
+        - agent: "testing"
+        - comment: "CRITICAL BUG FIXED: Found and fixed undefined 'current_time' variable in parse_natural_datetime function. The function was failing to properly convert IST to UTC due to undefined variables on lines 1850, 1883, 1897, and 1906. Fixed all instances to use current_utc and current_ist consistently. New reminders now correctly convert IST to UTC (e.g., 6:30 PM IST = 13:00 UTC). Tested with 'remind me to test timezone at 6:30 pm' - correctly stored as 2025-10-05 13:00:00 UTC."
         
   - task: "Web Search Functionality"
     implemented: true
@@ -135,11 +141,14 @@
     file: "server.py (handle_web_search function)"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: true
         - agent: "main"
         - comment: "Recently implemented web search with basic responses for weather, news, time queries"
+        - working: true
+        - agent: "testing"
+        - comment: "VERIFIED: Web search functionality working correctly. Tested queries for weather, AI information, time, and news. All webhook requests processed successfully with appropriate responses."
 
   - task: "Improved NLP Intent Recognition"
     implemented: true
@@ -147,11 +156,14 @@
     file: "server.py (generate_response_from_classification function)"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: true
         - agent: "main"
         - comment: "Enhanced system prompt with stricter JSON output and paraphrasing examples"
+        - working: true
+        - agent: "testing"
+        - comment: "VERIFIED: NLP intent recognition working correctly. Tested various intents including list operations, calendar queries, reminders, and help requests. All webhook requests processed successfully with proper intent classification."
 
 ## frontend:
   - task: "Dashboard Functionality"
