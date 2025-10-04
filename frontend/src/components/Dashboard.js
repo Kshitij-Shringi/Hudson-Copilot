@@ -223,6 +223,71 @@ const Dashboard = () => {
         </div>
       </nav>
 
+      {/* Settings Modal */}
+      {showSettings && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" data-testid="settings-modal">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-semibold">Settings</h2>
+              <button 
+                onClick={() => setShowSettings(false)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span>Dark Mode</span>
+                <button
+                  onClick={() => setIsDark(!isDark)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    isDark ? 'bg-blue-600' : 'bg-gray-200'
+                  }`}
+                >
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    isDark ? 'translate-x-6' : 'translate-x-1'
+                  }`} />
+                </button>
+              </div>
+              
+              <div className="border-t pt-4">
+                <h3 className="font-medium mb-2">User Information</h3>
+                <p className="text-sm text-gray-600">Username: {user?.username || 'Not set'}</p>
+                <p className="text-sm text-gray-600">First Name: {user?.first_name || 'Not set'}</p>
+                <p className="text-sm text-gray-600">Telegram ID: {user?.telegram_id}</p>
+              </div>
+              
+              <div className="border-t pt-4">
+                <h3 className="font-medium mb-2">Integrations</h3>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Google Calendar</span>
+                    <span className={integrations.google_calendar ? 'text-green-600' : 'text-gray-500'}>
+                      {integrations.google_calendar ? '✅ Connected' : '⚫ Not Connected'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Outlook Calendar</span>
+                    <span className="text-gray-500">⚫ Coming Soon</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="border-t pt-4">
+                <button
+                  onClick={logout}
+                  className="w-full bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'overview' && (
