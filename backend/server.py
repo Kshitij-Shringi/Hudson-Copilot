@@ -393,6 +393,8 @@ async def generate_response_from_classification(intent_classification: Dict[str,
             conversational_response = "I'm doing great! 😊 I'm here and ready to help you with your calendar, lists, reminders, and more!"
         elif intent == "calendar_delete":
             conversational_response = "📅 I can help you delete calendar events. Which event would you like to remove?"
+        elif intent == "web_search":
+            conversational_response = "🔍 Let me search that for you..."
         elif "what can you do" in user_message.lower() or "help" in user_message.lower():
             conversational_response = """I can help you with:
 • 📝 Manage shopping lists, task lists, and work lists
