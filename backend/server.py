@@ -776,14 +776,18 @@ async def update_list_from_action(user: User, parameters: Dict[str, Any]):
         action = parameters.get("action", "add")  # add, remove, create
         items = parameters.get("items", [])
         
-        if action == "create":
+        logger.info(f"Updating list '{list_name}' with action '{action}' and items: {items}")
+        
+        if action == "create" or not await db.smart_lists.find_one({"user_id": user.id, "name": list_name}):
+            # Create new list or ensure it exists
             smart_list = SmartList(
                 user_id=user.id,
                 name=list_name,
-                category=parameters.get("category", "general"),
-                items=[{"text": item, "completed": False, "id": str(uuid.uuid4())} for item in items]
+                category=parameters.get("category", list_name.lower()),
+                items=[{"text": item, "completed": False, "id": str(uuid.uuid4())} for item in items if item]
             )
             await db.smart_lists.insert_one(smart_list.dict())
+            logger.info(f"Created new list '{list_name}' with {len(items)} items")
         else:
             # Update existing list
             existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
@@ -792,7 +796,8 @@ async def update_list_from_action(user: User, parameters: Dict[str, Any]):
                 
                 if action == "add":
                     for item in items:
-                        current_items.append({"text": item, "completed": False, "id": str(uuid.uuid4())})
+                        if item and not any(existing["text"].lower() == item.lower() for existing in current_items):
+                            current_items.append({"text": item, "completed": False, "id": str(uuid.uuid4())})
                 elif action == "remove":
                     current_items = [item for item in current_items if item["text"] not in items]
                 
@@ -800,6 +805,7 @@ async def update_list_from_action(user: User, parameters: Dict[str, Any]):
                     {"user_id": user.id, "name": list_name},
                     {"$set": {"items": current_items}}
                 )
+                logger.info(f"Updated list '{list_name}', now has {len(current_items)} items")
         
     except Exception as e:
         logger.error(f"Error updating list: {str(e)}")
