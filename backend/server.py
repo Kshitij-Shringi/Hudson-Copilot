@@ -1588,6 +1588,229 @@ async def debug_check_reminders():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to check reminders: {str(e)}")
 
+# ==============================================================================
+# GOOGLE CALENDAR INTEGRATION
+# ==============================================================================
+
+@api_router.get("/auth/google/login")
+async def google_calendar_login(current_user: User = Depends(get_current_user)):
+    """Initiate Google Calendar OAuth flow"""
+    try:
+        params = {
+            "client_id": os.environ['GOOGLE_CLIENT_ID'],
+            "redirect_uri": os.environ['GOOGLE_REDIRECT_URI'],
+            "scope": "https://www.googleapis.com/auth/calendar",
+            "response_type": "code",
+            "access_type": "offline",
+            "prompt": "consent",
+            "state": current_user.id  # Pass user ID in state for security
+        }
+        
+        auth_url = f"https://accounts.google.com/o/oauth2/auth?{urlencode(params)}"
+        
+        return {"authorization_url": auth_url}
+        
+    except Exception as e:
+        logger.error(f"Google OAuth initiation error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to initiate Google Calendar authorization")
+
+@api_router.get("/auth/google/callback")
+async def google_calendar_callback(code: str, state: str):
+    """Handle Google Calendar OAuth callback"""
+    try:
+        # Exchange code for tokens
+        token_data = {
+            'code': code,
+            'client_id': os.environ['GOOGLE_CLIENT_ID'],
+            'client_secret': os.environ['GOOGLE_CLIENT_SECRET'],
+            'redirect_uri': os.environ['GOOGLE_REDIRECT_URI'],
+            'grant_type': 'authorization_code'
+        }
+        
+        token_response = requests.post('https://oauth2.googleapis.com/token', data=token_data)
+        tokens = token_response.json()
+        
+        if 'access_token' not in tokens:
+            logger.error(f"Google OAuth token error: {tokens}")
+            raise HTTPException(status_code=400, detail="Failed to get access token from Google")
+        
+        # Get user info
+        user_info_response = requests.get(
+            'https://www.googleapis.com/oauth2/v2/userinfo',
+            headers={'Authorization': f'Bearer {tokens["access_token"]}'}
+        )
+        user_info = user_info_response.json()
+        
+        # Calculate token expiry
+        expires_at = datetime.now(timezone.utc) + timedelta(seconds=tokens.get('expires_in', 3600))
+        
+        # Save integration to database
+        integration = CalendarIntegration(
+            user_id=state,  # User ID passed in state
+            provider="google",
+            email=user_info.get('email', ''),
+            access_token=tokens['access_token'],
+            refresh_token=tokens.get('refresh_token'),
+            expires_at=expires_at
+        )
+        
+        # Check if integration already exists and update, or create new
+        await db.calendar_integrations.update_one(
+            {"user_id": state, "provider": "google"},
+            {"$set": integration.dict()},
+            upsert=True
+        )
+        
+        logger.info(f"Google Calendar integrated for user {state}")
+        
+        # Redirect back to dashboard with success message
+        return RedirectResponse(
+            url="/dashboard?calendar=connected",
+            status_code=302
+        )
+        
+    except Exception as e:
+        logger.error(f"Google OAuth callback error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to complete Google Calendar authorization")
+
+@api_router.get("/calendar/google/events")
+async def get_google_calendar_events(current_user: User = Depends(get_current_user)):
+    """Get events from user's Google Calendar"""
+    try:
+        service = await get_google_calendar_service(current_user.id)
+        if not service:
+            raise HTTPException(status_code=401, detail="Google Calendar not connected")
+        
+        # Get events from now to 30 days ahead
+        time_min = datetime.now(timezone.utc).isoformat()
+        time_max = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+        
+        events_result = service.events().list(
+            calendarId='primary',
+            timeMin=time_min,
+            timeMax=time_max,
+            maxResults=50,
+            singleEvents=True,
+            orderBy='startTime'
+        ).execute()
+        
+        events = events_result.get('items', [])
+        
+        # Convert to our format
+        formatted_events = []
+        for event in events:
+            start = event['start'].get('dateTime', event['start'].get('date'))
+            end = event['end'].get('dateTime', event['end'].get('date'))
+            
+            formatted_events.append({
+                "id": event['id'],
+                "title": event.get('summary', 'Untitled'),
+                "description": event.get('description', ''),
+                "start_datetime": start,
+                "end_datetime": end,
+                "location": event.get('location', ''),
+                "source": "google"
+            })
+        
+        return formatted_events
+        
+    except Exception as e:
+        logger.error(f"Error fetching Google Calendar events: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to fetch calendar events")
+
+@api_router.post("/calendar/google/events")
+async def create_google_calendar_event(event_data: dict, current_user: User = Depends(get_current_user)):
+    """Create event in Google Calendar"""
+    try:
+        service = await get_google_calendar_service(current_user.id)
+        if not service:
+            raise HTTPException(status_code=401, detail="Google Calendar not connected")
+        
+        # Format event for Google Calendar API
+        google_event = {
+            'summary': event_data['title'],
+            'description': event_data.get('description', ''),
+            'start': {
+                'dateTime': event_data['start_datetime'],
+                'timeZone': 'UTC'
+            },
+            'end': {
+                'dateTime': event_data['end_datetime'],
+                'timeZone': 'UTC'
+            }
+        }
+        
+        if event_data.get('location'):
+            google_event['location'] = event_data['location']
+        
+        # Create event
+        created_event = service.events().insert(
+            calendarId='primary',
+            body=google_event
+        ).execute()
+        
+        logger.info(f"Created Google Calendar event: {created_event['id']}")
+        
+        return {
+            "id": created_event['id'],
+            "title": created_event['summary'],
+            "status": "created",
+            "link": created_event.get('htmlLink', '')
+        }
+        
+    except Exception as e:
+        logger.error(f"Error creating Google Calendar event: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to create calendar event")
+
+async def get_google_calendar_service(user_id: str):
+    """Get authenticated Google Calendar service for user"""
+    try:
+        integration = await db.calendar_integrations.find_one({
+            "user_id": user_id,
+            "provider": "google",
+            "is_active": True
+        })
+        
+        if not integration:
+            return None
+        
+        # Create credentials
+        creds = Credentials(
+            token=integration['access_token'],
+            refresh_token=integration.get('refresh_token'),
+            token_uri='https://oauth2.googleapis.com/token',
+            client_id=os.environ['GOOGLE_CLIENT_ID'],
+            client_secret=os.environ['GOOGLE_CLIENT_SECRET']
+        )
+        
+        # Check if token needs refresh
+        if creds.expired and creds.refresh_token:
+            try:
+                creds.refresh(GoogleRequest())
+                
+                # Update stored tokens
+                await db.calendar_integrations.update_one(
+                    {"user_id": user_id, "provider": "google"},
+                    {"$set": {
+                        "access_token": creds.token,
+                        "expires_at": datetime.now(timezone.utc) + timedelta(seconds=3600)
+                    }}
+                )
+                
+                logger.info(f"Refreshed Google Calendar token for user {user_id}")
+                
+            except Exception as e:
+                logger.error(f"Failed to refresh Google token: {str(e)}")
+                return None
+        
+        # Build and return service
+        service = build('calendar', 'v3', credentials=creds)
+        return service
+        
+    except Exception as e:
+        logger.error(f"Error getting Google Calendar service: {str(e)}")
+        return None
+
 # Include router in main app
 app.include_router(api_router)
 
