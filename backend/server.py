@@ -2454,6 +2454,17 @@ async def startup_event():
         except Exception as fallback_error:
             logger.error(f"Emergent LLM fallback also failed: {str(fallback_error)}")
     
+    # Update existing users to have IST timezone if they have UTC or no timezone
+    try:
+        update_result = await db.users.update_many(
+            {"$or": [{"timezone": "UTC"}, {"timezone": {"$exists": False}}]},
+            {"$set": {"timezone": "IST"}}
+        )
+        if update_result.modified_count > 0:
+            logger.info(f"Updated {update_result.modified_count} users to IST timezone")
+    except Exception as e:
+        logger.error(f"Failed to update user timezones: {str(e)}")
+    
     # Start the reminder scheduler
     try:
         scheduler.add_job(
