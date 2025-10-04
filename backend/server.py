@@ -209,7 +209,7 @@ Examples:
     
     # Try Gemini first
     try:
-        response = gemini_model.generate_content(system_prompt)
+        response = gemini_model.generate_content(classification_prompt)
         response_text = response.text
         logger.info("Using Gemini API successfully")
         
