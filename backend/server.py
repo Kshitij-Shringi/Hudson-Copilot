@@ -224,6 +224,11 @@ Examples:
 - "hello" → {{"intent":"general","confidence":0.9,"list_name":"","items":[],"action":"greeting"}}
 - "what's on my calendar today" → {{"intent":"calendar_show","confidence":0.9,"list_name":"","items":[],"action":"show calendar"}}
 - "schedule a meeting tomorrow at 2pm" → {{"intent":"calendar_add","confidence":0.9,"list_name":"","items":["meeting"],"action":"create event"}}
+- "what timezone are we in" → {{"intent":"timezone","confidence":0.9,"list_name":"","items":[],"action":"show timezone"}}
+- "wifi password is 123456" → {{"intent":"memory","confidence":0.8,"list_name":"","items":[],"action":"store info"}}
+- "my wifi password is 123456" → {{"intent":"memory","confidence":0.8,"list_name":"","items":[],"action":"store info"}}
+
+For any message that doesn't clearly fit the above patterns, classify as "general" with confidence 0.6 and provide a helpful conversational response.
 
 """
     
