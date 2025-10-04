@@ -408,17 +408,6 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
             
             # Send response to user
             await send_telegram_message(telegram_id, llm_response["conversational_response"])
-        else:
-            # Save conversation for specialized handlers too
-            conversation = Conversation(
-                user_id=user.id,
-                telegram_id=telegram_id,
-                message_text=message_text,
-                message_type=message_type,
-                bot_response="[List operation handled]",
-                intent_data={"primary_intent": "list_management"}
-            )
-            await db.conversations.insert_one(conversation.dict())
         
     except Exception as e:
         logger.error(f"Error handling message: {str(e)}")
