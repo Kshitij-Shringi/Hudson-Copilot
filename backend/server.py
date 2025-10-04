@@ -368,6 +368,10 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         # Handle reminder responses (snooze, complete, dismiss)
         if await handle_reminder_response(user, message_text.lower()):
             return
+        
+        # Handle simple confirmations based on context
+        if await handle_confirmation_response(user, message_text.lower()):
+            return
             
         # Get user context for LLM
         user_context = await get_user_context(user.id, telegram_id)
