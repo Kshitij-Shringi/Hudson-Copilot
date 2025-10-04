@@ -1,0 +1,11 @@
+{
+  "timestamp": "2025-10-04T11:27:56.036875",
+  "total_tests": 8,
+  "passed_tests": 7,
+  "failed_tests": 1,
+  "success_rate": 87.5,
+  "failed_test_details": [
+    "CORS Configuration"
+  ],
+  "base_url": "https://telegram-hudson.preview.emergentagent.com"
+}
