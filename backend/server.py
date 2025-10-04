@@ -172,11 +172,10 @@ def escape_markdown_v2(text: str) -> str:
 # LLM PROCESSING
 # ==============================================================================
 
-async def process_with_gemini(user_message: str, user_context: Dict[str, Any]) -> Dict[str, Any]:
-    """Process user message with Gemini API"""
-    try:
-        system_prompt = f"""
-You are Hudson, a conversational personal assistant. You help users manage their calendar, reminders, tasks, and personal information through natural conversation.
+async def process_with_llm(user_message: str, user_context: Dict[str, Any]) -> Dict[str, Any]:
+    """Process user message with LLM (Gemini -> Emergent LLM fallback)"""
+    
+    system_prompt = f"""You are Hudson, a conversational personal assistant. You help users manage their calendar, reminders, tasks, and personal information through natural conversation.
 
 User Context: {json.dumps(user_context, default=str)}
 
@@ -202,9 +201,12 @@ Respond conversationally and then output a JSON object with the following struct
 
 Always respond conversationally first, then provide the JSON.
 """
-        
+    
+    # Try Gemini first
+    try:
         response = gemini_model.generate_content(system_prompt)
         response_text = response.text
+        logger.info("Using Gemini API successfully")
         
         # Extract JSON from response
         json_start = response_text.find('{')
@@ -234,17 +236,58 @@ Always respond conversationally first, then provide the JSON.
         
     except Exception as e:
         logger.error(f"Gemini API error: {str(e)}")
+    
+    # Fallback to Emergent LLM
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        chat = LlmChat(
+            api_key=os.environ.get('EMERGENT_LLM_KEY'),
+            session_id=f"hudson_session_{hash(user_message)}",
+            system_message="You are Hudson, a conversational personal assistant."
+        ).with_model("openai", "gpt-4o-mini")
+        
+        user_msg = UserMessage(text=system_prompt)
+        response = await chat.send_message(user_msg)
+        
+        logger.info("Using Emergent LLM fallback successfully")
+        
+        # Try to extract JSON from response
+        response_text = str(response)
+        json_start = response_text.find('{')
+        json_end = response_text.rfind('}') + 1
+        
+        if json_start != -1 and json_end != -1:
+            conversational_response = response_text[:json_start].strip()
+            json_response = response_text[json_start:json_end]
+            try:
+                intent_data = json.loads(json_response)
+            except:
+                intent_data = {"confidence": 0.7, "primary_intent": "general_chat", "understanding": "Processed with fallback LLM", "actions": [], "context_updates": {}, "needs_clarification": False, "missing_info": [], "follow_up_suggestion": ""}
+        else:
+            conversational_response = response_text
+            intent_data = {"confidence": 0.7, "primary_intent": "general_chat", "understanding": "Processed with fallback LLM", "actions": [], "context_updates": {}, "needs_clarification": False, "missing_info": [], "follow_up_suggestion": ""}
+        
         return {
-            "conversational_response": "I'm having trouble processing that right now. Could you please try again?",
+            "conversational_response": conversational_response,
+            "intent_data": intent_data
+        }
+        
+    except Exception as e:
+        logger.error(f"Emergent LLM error: {str(e)}")
+        
+        # Final fallback - simple response
+        return {
+            "conversational_response": f"I understand you said: '{user_message}'. I'm having some technical difficulties right now, but I'm here to help! Try asking me to set a reminder, manage your calendar, or create a list.",
             "intent_data": {
-                "confidence": 0.0,
+                "confidence": 0.3,
                 "primary_intent": "general_chat",
-                "understanding": "Processing error occurred",
+                "understanding": "Fallback response due to LLM processing errors",
                 "actions": [],
                 "context_updates": {},
-                "needs_clarification": True,
+                "needs_clarification": False,
                 "missing_info": [],
-                "follow_up_suggestion": "Please try rephrasing your request"
+                "follow_up_suggestion": "Please try a specific request like 'remind me to call mom tomorrow'"
             }
         }
 
