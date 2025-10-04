@@ -330,7 +330,7 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         user_context = await get_user_context(user.id)
         
         # Process with LLM
-        llm_response = await process_with_gemini(message_text, user_context)
+        llm_response = await process_with_llm(message_text, user_context)
         
         # Save conversation
         conversation = Conversation(
