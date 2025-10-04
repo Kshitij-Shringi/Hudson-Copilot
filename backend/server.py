@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,11 +7,19 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+import json
+import asyncio
+import random
+from telegram import Bot, Update
+from telegram.constants import ParseMode
+import google.generativeai as genai
+import jwt
+import hashlib
 
-
+# Load environment variables
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -19,49 +28,21 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# Initialize Telegram Bot
+bot = Bot(token=os.environ['TELEGRAM_TOKEN'])
 
-# Create a router with the /api prefix
+# Initialize Gemini API
+genai.configure(api_key=os.environ['GEMINI_API_KEY'])
+gemini_model = genai.GenerativeModel('gemini-1.5-pro')
+
+# Create the main app
+app = FastAPI(title="Hudson - Executive Copilot API", version="1.0.0")
+
+# Create API router
 api_router = APIRouter(prefix="/api")
 
-
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
-
-# Include the router in the main app
-app.include_router(api_router)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Security
+security = HTTPBearer()
 
 # Configure logging
 logging.basicConfig(
@@ -70,6 +51,647 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# ==============================================================================
+# PYDANTIC MODELS
+# ==============================================================================
+
+class User(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    telegram_id: Optional[int] = None
+    username: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    timezone: str = "UTC"
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    login_code: Optional[str] = None
+    login_code_expires: Optional[datetime] = None
+
+class Conversation(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    telegram_id: int
+    message_text: str
+    message_type: str = "text"  # text, voice, command
+    bot_response: Optional[str] = None
+    intent_data: Optional[Dict[str, Any]] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Event(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    title: str
+    description: Optional[str] = None
+    start_datetime: datetime
+    end_datetime: Optional[datetime] = None
+    location: Optional[str] = None
+    calendar_source: str = "hudson"  # hudson, google, outlook
+    external_id: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Reminder(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    telegram_id: int
+    title: str
+    description: Optional[str] = None
+    reminder_datetime: datetime
+    is_recurring: bool = False
+    recurrence_pattern: Optional[str] = None
+    status: str = "pending"  # pending, sent, snoozed, completed, dismissed
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class SmartList(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    name: str
+    category: str = "general"  # shopping, tasks, travel, gifts, etc.
+    items: List[Dict[str, Any]] = []
+    is_collaborative: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Memory(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    key: str
+    value: str
+    category: str = "preference"  # preference, fact, context
+    confidence: float = 1.0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class LoginRequest(BaseModel):
+    code: str
+
+class TelegramMessage(BaseModel):
+    telegram_id: int
+    message: str
+    parse_mode: str = "MarkdownV2"
+
+# ==============================================================================
+# UTILITY FUNCTIONS
+# ==============================================================================
+
+def generate_login_code() -> str:
+    """Generate a 6-digit login code"""
+    return str(random.randint(100000, 999999))
+
+def create_jwt_token(user_id: str) -> str:
+    """Create JWT token for user"""
+    payload = {
+        "user_id": user_id,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=int(os.environ.get('JWT_EXPIRATION_HOURS', 24)))
+    }
+    return jwt.encode(payload, os.environ['JWT_SECRET'], algorithm=os.environ['JWT_ALGORITHM'])
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Get current user from JWT token"""
+    try:
+        payload = jwt.decode(credentials.credentials, os.environ['JWT_SECRET'], algorithms=[os.environ['JWT_ALGORITHM']])
+        user_id = payload.get("user_id")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token")
+        
+        user_data = await db.users.find_one({"id": user_id})
+        if not user_data:
+            raise HTTPException(status_code=401, detail="User not found")
+        
+        return User(**user_data)
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token has expired")
+    except jwt.JWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+def escape_markdown_v2(text: str) -> str:
+    """Escape special characters for MarkdownV2"""
+    special_chars = ['_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!']
+    for char in special_chars:
+        text = text.replace(char, f'\\{char}')
+    return text
+
+# ==============================================================================
+# LLM PROCESSING
+# ==============================================================================
+
+async def process_with_gemini(user_message: str, user_context: Dict[str, Any]) -> Dict[str, Any]:
+    """Process user message with Gemini API"""
+    try:
+        system_prompt = f"""
+You are Hudson, a conversational personal assistant. You help users manage their calendar, reminders, tasks, and personal information through natural conversation.
+
+User Context: {json.dumps(user_context, default=str)}
+
+User Message: "{user_message}"
+
+Respond conversationally and then output a JSON object with the following structure:
+{{
+    "confidence": 0.85,
+    "primary_intent": "calendar_management|reminder_system|list_management|information_search|memory_storage|social_coordination|system_control|general_chat",
+    "understanding": "Brief description of what the user wants",
+    "actions": [
+        {{
+            "type": "action_type",
+            "parameters": {{}},
+            "requires_confirmation": false
+        }}
+    ],
+    "context_updates": {{}},
+    "needs_clarification": false,
+    "missing_info": [],
+    "follow_up_suggestion": "Optional suggestion for next steps"
+}}
+
+Always respond conversationally first, then provide the JSON.
+"""
+        
+        response = gemini_model.generate_content(system_prompt)
+        response_text = response.text
+        
+        # Extract JSON from response
+        json_start = response_text.find('{')
+        json_end = response_text.rfind('}') + 1
+        
+        if json_start != -1 and json_end != -1:
+            conversational_response = response_text[:json_start].strip()
+            json_response = response_text[json_start:json_end]
+            intent_data = json.loads(json_response)
+        else:
+            conversational_response = response_text
+            intent_data = {
+                "confidence": 0.5,
+                "primary_intent": "general_chat",
+                "understanding": "Unable to parse specific intent",
+                "actions": [],
+                "context_updates": {},
+                "needs_clarification": True,
+                "missing_info": [],
+                "follow_up_suggestion": "Could you please rephrase that?"
+            }
+        
+        return {
+            "conversational_response": conversational_response,
+            "intent_data": intent_data
+        }
+        
+    except Exception as e:
+        logger.error(f"Gemini API error: {str(e)}")
+        return {
+            "conversational_response": "I'm having trouble processing that right now. Could you please try again?",
+            "intent_data": {
+                "confidence": 0.0,
+                "primary_intent": "general_chat",
+                "understanding": "Processing error occurred",
+                "actions": [],
+                "context_updates": {},
+                "needs_clarification": True,
+                "missing_info": [],
+                "follow_up_suggestion": "Please try rephrasing your request"
+            }
+        }
+
+# ==============================================================================
+# BOT MESSAGE HANDLERS
+# ==============================================================================
+
+async def handle_telegram_message(telegram_id: int, message_text: str, message_type: str = "text"):
+    """Process incoming Telegram message"""
+    try:
+        # Get or create user
+        user_data = await db.users.find_one({"telegram_id": telegram_id})
+        if not user_data:
+            # Create new user
+            new_user = User(telegram_id=telegram_id)
+            await db.users.insert_one(new_user.dict())
+            user_data = new_user.dict()
+            
+            # Send welcome message
+            welcome_msg = """Hi, I'm Hudson! 👋 I can manage your calendar, remind you about anything, keep smart lists, store personal preferences, and find information — all by chat. 
+
+Try asking me to set a reminder, create an event, or manage your to-dos!"""
+            await send_telegram_message(telegram_id, welcome_msg)
+        
+        user = User(**user_data)
+        
+        # Handle special commands
+        if message_text.lower().startswith('/login'):
+            await handle_login_command(user)
+            return
+        
+        if message_text.lower().startswith('/help'):
+            await handle_help_command(telegram_id)
+            return
+            
+        # Get user context for LLM
+        user_context = await get_user_context(user.id)
+        
+        # Process with LLM
+        llm_response = await process_with_gemini(message_text, user_context)
+        
+        # Save conversation
+        conversation = Conversation(
+            user_id=user.id,
+            telegram_id=telegram_id,
+            message_text=message_text,
+            message_type=message_type,
+            bot_response=llm_response["conversational_response"],
+            intent_data=llm_response["intent_data"]
+        )
+        await db.conversations.insert_one(conversation.dict())
+        
+        # Process actions from LLM response
+        await process_llm_actions(user, llm_response["intent_data"])
+        
+        # Send response to user
+        await send_telegram_message(telegram_id, llm_response["conversational_response"])
+        
+    except Exception as e:
+        logger.error(f"Error handling message: {str(e)}")
+        await send_telegram_message(telegram_id, "I encountered an error processing your message. Please try again.")
+
+async def handle_login_command(user: User):
+    """Generate and send login code"""
+    try:
+        login_code = generate_login_code()
+        expires = datetime.now(timezone.utc) + timedelta(minutes=10)
+        
+        await db.users.update_one(
+            {"id": user.id},
+            {"$set": {"login_code": login_code, "login_code_expires": expires}}
+        )
+        
+        message = f"""🔐 **Your Dashboard Login Code**
+
+Code: `{login_code}`
+
+⏰ Expires in 10 minutes
+
+Enter this code on the dashboard to access your account."""
+        
+        await send_telegram_message(user.telegram_id, message)
+        
+    except Exception as e:
+        logger.error(f"Error generating login code: {str(e)}")
+        await send_telegram_message(user.telegram_id, "Error generating login code. Please try again.")
+
+async def handle_help_command(telegram_id: int):
+    """Send help message"""
+    help_text = """🧭 **Hudson Help**
+
+**What I can do:**
+• 📅 Manage your calendar and events
+• ⏰ Set reminders and notifications  
+• 📝 Create and manage smart lists
+• 🧠 Remember your preferences
+• 🔍 Search for information
+• 🌤️ Check weather and news
+
+**Commands:**
+• `/login` - Get dashboard access code
+• `/help` - Show this help message
+
+**Examples:**
+• "Remind me to call mom this weekend"
+• "What's on my calendar tomorrow?"
+• "Add milk to my shopping list"
+• "Remember I like Italian food"
+
+Just chat naturally - I'll understand! 😊"""
+    
+    await send_telegram_message(telegram_id, help_text)
+
+async def get_user_context(user_id: str) -> Dict[str, Any]:
+    """Get user context for LLM processing"""
+    try:
+        # Get recent conversations
+        recent_conversations = await db.conversations.find(
+            {"user_id": user_id}
+        ).sort("created_at", -1).limit(5).to_list(length=5)
+        
+        # Get user memories
+        memories = await db.memories.find({"user_id": user_id}).to_list(length=50)
+        
+        # Get upcoming events
+        upcoming_events = await db.events.find({
+            "user_id": user_id,
+            "start_datetime": {"$gte": datetime.now(timezone.utc)}
+        }).sort("start_datetime", 1).limit(5).to_list(length=5)
+        
+        # Get active reminders
+        active_reminders = await db.reminders.find({
+            "user_id": user_id,
+            "status": "pending"
+        }).limit(5).to_list(length=5)
+        
+        return {
+            "recent_conversations": recent_conversations[-3:] if recent_conversations else [],
+            "memories": memories,
+            "upcoming_events": upcoming_events,
+            "active_reminders": active_reminders
+        }
+        
+    except Exception as e:
+        logger.error(f"Error getting user context: {str(e)}")
+        return {}
+
+async def process_llm_actions(user: User, intent_data: Dict[str, Any]):
+    """Process actions from LLM response"""
+    try:
+        actions = intent_data.get("actions", [])
+        
+        for action in actions:
+            action_type = action.get("type")
+            parameters = action.get("parameters", {})
+            
+            if action_type == "create_reminder":
+                await create_reminder_from_action(user, parameters)
+            elif action_type == "create_event":
+                await create_event_from_action(user, parameters)
+            elif action_type == "store_memory":
+                await store_memory_from_action(user, parameters)
+            elif action_type == "update_list":
+                await update_list_from_action(user, parameters)
+                
+    except Exception as e:
+        logger.error(f"Error processing LLM actions: {str(e)}")
+
+async def create_reminder_from_action(user: User, parameters: Dict[str, Any]):
+    """Create reminder from LLM action"""
+    try:
+        reminder = Reminder(
+            user_id=user.id,
+            telegram_id=user.telegram_id,
+            title=parameters.get("title", "Reminder"),
+            description=parameters.get("description"),
+            reminder_datetime=datetime.fromisoformat(parameters.get("datetime")),
+            is_recurring=parameters.get("is_recurring", False),
+            recurrence_pattern=parameters.get("recurrence_pattern")
+        )
+        await db.reminders.insert_one(reminder.dict())
+        
+    except Exception as e:
+        logger.error(f"Error creating reminder: {str(e)}")
+
+async def create_event_from_action(user: User, parameters: Dict[str, Any]):
+    """Create event from LLM action"""
+    try:
+        event = Event(
+            user_id=user.id,
+            title=parameters.get("title", "Event"),
+            description=parameters.get("description"),
+            start_datetime=datetime.fromisoformat(parameters.get("start_datetime")),
+            end_datetime=datetime.fromisoformat(parameters.get("end_datetime")) if parameters.get("end_datetime") else None,
+            location=parameters.get("location"),
+            calendar_source=parameters.get("calendar_source", "hudson")
+        )
+        await db.events.insert_one(event.dict())
+        
+    except Exception as e:
+        logger.error(f"Error creating event: {str(e)}")
+
+async def store_memory_from_action(user: User, parameters: Dict[str, Any]):
+    """Store memory from LLM action"""
+    try:
+        memory = Memory(
+            user_id=user.id,
+            key=parameters.get("key", ""),
+            value=parameters.get("value", ""),
+            category=parameters.get("category", "preference"),
+            confidence=parameters.get("confidence", 1.0)
+        )
+        await db.memories.insert_one(memory.dict())
+        
+    except Exception as e:
+        logger.error(f"Error storing memory: {str(e)}")
+
+async def update_list_from_action(user: User, parameters: Dict[str, Any]):
+    """Update list from LLM action"""
+    try:
+        list_name = parameters.get("list_name", "General")
+        action = parameters.get("action", "add")  # add, remove, create
+        items = parameters.get("items", [])
+        
+        if action == "create":
+            smart_list = SmartList(
+                user_id=user.id,
+                name=list_name,
+                category=parameters.get("category", "general"),
+                items=[{"text": item, "completed": False, "id": str(uuid.uuid4())} for item in items]
+            )
+            await db.smart_lists.insert_one(smart_list.dict())
+        else:
+            # Update existing list
+            existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+            if existing_list:
+                current_items = existing_list.get("items", [])
+                
+                if action == "add":
+                    for item in items:
+                        current_items.append({"text": item, "completed": False, "id": str(uuid.uuid4())})
+                elif action == "remove":
+                    current_items = [item for item in current_items if item["text"] not in items]
+                
+                await db.smart_lists.update_one(
+                    {"user_id": user.id, "name": list_name},
+                    {"$set": {"items": current_items}}
+                )
+        
+    except Exception as e:
+        logger.error(f"Error updating list: {str(e)}")
+
+async def send_telegram_message(telegram_id: int, message: str, parse_mode: str = "Markdown"):
+    """Send message to Telegram user"""
+    try:
+        await bot.send_message(
+            chat_id=telegram_id,
+            text=message,
+            parse_mode=parse_mode
+        )
+        
+        # Log sent message
+        await db.bot_messages.insert_one({
+            "telegram_id": telegram_id,
+            "message": message,
+            "timestamp": datetime.now(timezone.utc),
+            "status": "sent"
+        })
+        
+    except Exception as e:
+        logger.error(f"Error sending Telegram message: {str(e)}")
+        # Log failed message
+        await db.bot_messages.insert_one({
+            "telegram_id": telegram_id,
+            "message": message,
+            "timestamp": datetime.now(timezone.utc),
+            "status": "failed",
+            "error": str(e)
+        })
+
+# ==============================================================================
+# API ROUTES
+# ==============================================================================
+
+@api_router.get("/")
+async def root():
+    return {"message": "Hudson Executive Copilot API", "version": "1.0.0"}
+
+@api_router.post("/auth/login")
+async def login(request: LoginRequest):
+    """Login with Telegram code"""
+    try:
+        user_data = await db.users.find_one({
+            "login_code": request.code,
+            "login_code_expires": {"$gte": datetime.now(timezone.utc)}
+        })
+        
+        if not user_data:
+            raise HTTPException(status_code=401, detail="Invalid or expired login code")
+        
+        user = User(**user_data)
+        
+        # Clear login code
+        await db.users.update_one(
+            {"id": user.id},
+            {"$unset": {"login_code": 1, "login_code_expires": 1}}
+        )
+        
+        # Generate JWT token
+        token = create_jwt_token(user.id)
+        
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "user": {
+                "id": user.id,
+                "username": user.username,
+                "first_name": user.first_name,
+                "telegram_id": user.telegram_id
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Login error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Login failed")
+
+@api_router.get("/user/profile")
+async def get_user_profile(current_user: User = Depends(get_current_user)):
+    """Get current user profile"""
+    return {
+        "id": current_user.id,
+        "username": current_user.username,
+        "first_name": current_user.first_name,
+        "last_name": current_user.last_name,
+        "timezone": current_user.timezone,
+        "telegram_id": current_user.telegram_id
+    }
+
+@api_router.get("/events")
+async def get_events(current_user: User = Depends(get_current_user)):
+    """Get user events"""
+    events = await db.events.find({"user_id": current_user.id}).to_list(length=100)
+    return [Event(**event) for event in events]
+
+@api_router.get("/reminders")
+async def get_reminders(current_user: User = Depends(get_current_user)):
+    """Get user reminders"""
+    reminders = await db.reminders.find({"user_id": current_user.id}).to_list(length=100)
+    return [Reminder(**reminder) for reminder in reminders]
+
+@api_router.get("/lists")
+async def get_smart_lists(current_user: User = Depends(get_current_user)):
+    """Get user smart lists"""
+    lists = await db.smart_lists.find({"user_id": current_user.id}).to_list(length=50)
+    return [SmartList(**smart_list) for smart_list in lists]
+
+@api_router.get("/memories")
+async def get_memories(current_user: User = Depends(get_current_user)):
+    """Get user memories"""
+    memories = await db.memories.find({"user_id": current_user.id}).to_list(length=100)
+    return [Memory(**memory) for memory in memories]
+
+@api_router.get("/conversations")
+async def get_conversations(current_user: User = Depends(get_current_user)):
+    """Get user conversations"""
+    conversations = await db.conversations.find(
+        {"user_id": current_user.id}
+    ).sort("created_at", -1).limit(50).to_list(length=50)
+    return [Conversation(**conversation) for conversation in conversations]
+
+@api_router.post("/webhook/telegram/{secret}")
+async def telegram_webhook(secret: str, request: Request):
+    """Handle Telegram webhook"""
+    if secret != os.environ['WEBHOOK_SECRET']:
+        raise HTTPException(status_code=403, detail="Invalid webhook secret")
+    
+    try:
+        update_data = await request.json()
+        update = Update.de_json(update_data, bot)
+        
+        if update.message:
+            telegram_id = update.message.chat_id
+            message_text = update.message.text or ""
+            message_type = "text"
+            
+            if update.message.voice:
+                message_type = "voice"
+                message_text = "[Voice message received]"
+            
+            # Process message in background
+            asyncio.create_task(handle_telegram_message(telegram_id, message_text, message_type))
+        
+        return {"status": "ok"}
+        
+    except Exception as e:
+        logger.error(f"Webhook error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Webhook processing failed")
+
+@api_router.post("/send-message")
+async def send_message_endpoint(message: TelegramMessage):
+    """Send message to Telegram user (for testing)"""
+    try:
+        await send_telegram_message(message.telegram_id, message.message, message.parse_mode)
+        return {"status": "success", "message": "Message sent successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to send message: {str(e)}")
+
+# Include router in main app
+app.include_router(api_router)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Startup and shutdown events
+@app.on_event("startup")
+async def startup_event():
+    """Initialize services on startup"""
+    logger.info("Hudson API starting up...")
+    
+    # Test Telegram bot connection
+    try:
+        bot_info = await bot.get_me()
+        logger.info(f"Telegram bot connected: {bot_info.username}")
+    except Exception as e:
+        logger.error(f"Telegram bot connection failed: {str(e)}")
+    
+    # Test Gemini API
+    try:
+        test_response = gemini_model.generate_content("Say 'API connected' and nothing else")
+        logger.info("Gemini API connected successfully")
+    except Exception as e:
+        logger.error(f"Gemini API connection failed: {str(e)}")
+
 @app.on_event("shutdown")
-async def shutdown_db_client():
+async def shutdown_event():
+    """Cleanup on shutdown"""
     client.close()
+    logger.info("Hudson API shutting down...")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)
