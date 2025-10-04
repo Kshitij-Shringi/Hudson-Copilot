@@ -251,6 +251,83 @@ const Dashboard = () => {
               </div>
             </div>
 
+            {/* Calendar Integrations */}
+            <div className="dashboard-card mb-8">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-semibold flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-blue-500" />
+                  Calendar Integrations
+                </h3>
+              </div>
+              
+              <div className="grid md:grid-cols-2 gap-4">
+                {/* Google Calendar */}
+                <div className={`p-4 rounded-lg border-2 transition-colors ${
+                  integrations.google_calendar 
+                    ? 'border-green-200 bg-green-50' 
+                    : 'border-gray-200 bg-gray-50'
+                }`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+                        <Calendar className="w-4 h-4 text-white" />
+                      </div>
+                      <span className="font-medium">Google Calendar</span>
+                    </div>
+                    <div className={`w-3 h-3 rounded-full ${
+                      integrations.google_calendar ? 'bg-green-500' : 'bg-gray-400'
+                    }`}></div>
+                  </div>
+                  
+                  <p className="text-sm text-gray-600 mb-3">
+                    {integrations.google_calendar 
+                      ? 'Connected - Your events sync automatically' 
+                      : 'Connect to sync events and create calendar items via chat'}
+                  </p>
+                  
+                  {!integrations.google_calendar && (
+                    <button 
+                      onClick={handleGoogleCalendarConnect}
+                      className="w-full bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors text-sm font-medium"
+                      data-testid="connect-google-calendar"
+                    >
+                      Connect Google Calendar
+                    </button>
+                  )}
+                  
+                  {integrations.google_calendar && (
+                    <div className="text-green-600 text-sm font-medium">
+                      ✅ Connected and Active
+                    </div>
+                  )}
+                </div>
+
+                {/* Outlook Calendar */}
+                <div className="p-4 rounded-lg border-2 border-gray-200 bg-gray-50">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center">
+                        <Calendar className="w-4 h-4 text-white" />
+                      </div>
+                      <span className="font-medium">Outlook Calendar</span>
+                    </div>
+                    <div className="w-3 h-3 rounded-full bg-gray-400"></div>
+                  </div>
+                  
+                  <p className="text-sm text-gray-600 mb-3">
+                    Coming soon - Microsoft Outlook integration
+                  </p>
+                  
+                  <button 
+                    disabled
+                    className="w-full bg-gray-300 text-gray-500 px-4 py-2 rounded-lg cursor-not-allowed text-sm font-medium"
+                  >
+                    Coming Soon
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Today's Schedule */}
             <div className="grid lg:grid-cols-2 gap-8">
               <div className="dashboard-card">
