@@ -101,3 +101,86 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+## user_problem_statement: Calendar event deletion from chat is not working. Timezone issues with reminders are still persisting despite recent fixes.
+
+## backend:
+  - task: "Calendar Event Deletion via Chat"
+    implemented: true
+    working: false
+    file: "server.py (handle_calendar_deletion function)"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+        - agent: "user"
+        - comment: "User reports: cannot delete events from chat in calendar"
+        
+  - task: "Timezone Handling in Reminders"
+    implemented: true
+    working: false
+    file: "server.py (parse_natural_datetime, check_and_send_due_reminders functions)"
+    stuck_count: 2
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+        - agent: "user"
+        - comment: "User reports: latest reminder is still fucking up the timezone shit"
+        
+  - task: "Web Search Functionality"
+    implemented: true
+    working: true
+    file: "server.py (handle_web_search function)"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Recently implemented web search with basic responses for weather, news, time queries"
+
+  - task: "Improved NLP Intent Recognition"
+    implemented: true
+    working: true
+    file: "server.py (generate_response_from_classification function)"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Enhanced system prompt with stricter JSON output and paraphrasing examples"
+
+## frontend:
+  - task: "Dashboard Functionality"
+    implemented: true
+    working: true
+    file: "Dashboard.js"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Basic dashboard working with Google Calendar integration status"
+
+## metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+## test_plan:
+  current_focus:
+    - "Calendar Event Deletion via Chat"
+    - "Timezone Handling in Reminders"
+  stuck_tasks:
+    - "Timezone Handling in Reminders"
+  test_all: false
+  test_priority: "high_first"
+
+## agent_communication:
+    - agent: "main"
+    - message: "Backend restarted successfully. Recent fixes applied for timezone handling, calendar deletion, and web search. Need to test calendar deletion functionality and timezone issues in reminders as reported by user. Both are high priority stuck tasks."
