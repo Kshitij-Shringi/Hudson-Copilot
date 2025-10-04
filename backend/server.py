@@ -330,6 +330,10 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         if message_text.lower().startswith('/help'):
             await handle_help_command(telegram_id)
             return
+        
+        # Handle reminder responses (snooze, complete, dismiss)
+        if await handle_reminder_response(user, message_text.lower()):
+            return
             
         # Get user context for LLM
         user_context = await get_user_context(user.id)
