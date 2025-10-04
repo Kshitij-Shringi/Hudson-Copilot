@@ -206,7 +206,7 @@ Recent conversation: {json.dumps(user_context.get('conversation_history', [])[-2
 Respond ONLY with a JSON object (no other text):
 
 {{
-  "intent": "reminder|list_add|list_remove|list_show|list_complete|confirmation|general",
+  "intent": "reminder|list_add|list_remove|list_show|list_complete|confirmation|help|calendar_show|calendar_add|general",
   "confidence": 0.8,
   "list_name": "Shopping|Tasks|Work|General",
   "items": ["extracted items"],
