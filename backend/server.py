@@ -515,6 +515,123 @@ async def handle_reminder_response(user: User, message_text: str) -> bool:
         logger.error(f"Error handling reminder response: {str(e)}")
         return False
 
+async def handle_list_request(user: User, message_text: str):
+    """Handle list-related requests"""
+    try:
+        message_lower = message_text.lower()
+        
+        # Determine list type
+        list_name = "General"
+        if "shopping" in message_lower or "grocery" in message_lower:
+            list_name = "Shopping"
+        elif "todo" in message_lower or "task" in message_lower:
+            list_name = "Tasks"
+        elif "work" in message_lower:
+            list_name = "Work"
+        
+        # Check if user is asking for list contents
+        if any(phrase in message_lower for phrase in ["what's in my", "whats in my", "show me", "list items", "check my"]):
+            # Get existing list
+            existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+            
+            if existing_list and existing_list.get("items"):
+                items = existing_list.get("items", [])
+                incomplete_items = [item["text"] for item in items if not item.get("completed", False)]
+                completed_items = [item["text"] for item in items if item.get("completed", False)]
+                
+                response = f"📝 **{list_name} List**\n\n"
+                
+                if incomplete_items:
+                    response += "**To do:**\n"
+                    for item in incomplete_items:
+                        response += f"• {item}\n"
+                
+                if completed_items:
+                    response += f"\n**Completed:**\n"
+                    for item in completed_items:
+                        response += f"✅ {item}\n"
+                
+                if not incomplete_items and not completed_items:
+                    response += "Your list is empty. Add items by saying 'add [item] to [list name]'"
+            else:
+                response = f"Your {list_name.lower()} list is empty. Add items by saying 'add [item] to {list_name.lower()} list'"
+            
+            await send_telegram_message(user.telegram_id, response)
+        
+        # Check if user is adding items
+        elif "add" in message_lower and "to" in message_lower:
+            # Extract items to add
+            if "add" in message_lower:
+                add_part = message_lower.split("add", 1)[1]
+                if " to " in add_part:
+                    items_part = add_part.split(" to ")[0].strip()
+                    # Split by common separators
+                    items_to_add = []
+                    for separator in [" and ", ", ", ","]:
+                        if separator in items_part:
+                            items_to_add = [item.strip() for item in items_part.split(separator)]
+                            break
+                    
+                    if not items_to_add:
+                        items_to_add = [items_part.strip()]
+                    
+                    # Get or create list
+                    existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+                    
+                    if existing_list:
+                        current_items = existing_list.get("items", [])
+                        # Add new items
+                        for item_text in items_to_add:
+                            if item_text and not any(existing["text"].lower() == item_text.lower() for existing in current_items):
+                                current_items.append({
+                                    "text": item_text,
+                                    "completed": False,
+                                    "id": str(uuid.uuid4())
+                                })
+                        
+                        await db.smart_lists.update_one(
+                            {"user_id": user.id, "name": list_name},
+                            {"$set": {"items": current_items}}
+                        )
+                    else:
+                        # Create new list
+                        new_items = []
+                        for item_text in items_to_add:
+                            if item_text:
+                                new_items.append({
+                                    "text": item_text,
+                                    "completed": False,
+                                    "id": str(uuid.uuid4())
+                                })
+                        
+                        smart_list = SmartList(
+                            user_id=user.id,
+                            name=list_name,
+                            category=list_name.lower(),
+                            items=new_items
+                        )
+                        await db.smart_lists.insert_one(smart_list.dict())
+                    
+                    if len(items_to_add) == 1:
+                        response = f"✅ Added '{items_to_add[0]}' to your {list_name.lower()} list!"
+                    else:
+                        response = f"✅ Added {len(items_to_add)} items to your {list_name.lower()} list!"
+                    
+                    await send_telegram_message(user.telegram_id, response)
+        
+        # Check if user is removing/completing items
+        elif any(phrase in message_lower for phrase in ["remove", "delete", "done with", "completed", "bought", "finished"]):
+            # This would be implemented for completing items
+            existing_list = await db.smart_lists.find_one({"user_id": user.id, "name": list_name})
+            if existing_list:
+                await send_telegram_message(user.telegram_id, f"I can help you mark items as complete. Which item from your {list_name.lower()} list did you finish?")
+            else:
+                await send_telegram_message(user.telegram_id, f"You don't have a {list_name.lower()} list yet. Add items by saying 'add [item] to {list_name.lower()} list'")
+                
+    except Exception as e:
+        logger.error(f"Error handling list request: {str(e)}")
+        await send_telegram_message(user.telegram_id, "I had trouble with that list request. Could you try again?")
+
 async def get_user_context(user_id: str) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
