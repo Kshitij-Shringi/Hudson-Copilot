@@ -237,14 +237,14 @@ class HudsonAPITester:
     def test_debug_check_reminders_endpoint(self) -> bool:
         """Test the debug check reminders endpoint for calendar deletion functionality"""
         try:
-            response = self.session.get(f"{self.api_url}/debug/check-reminders")
+            response = self.session.post(f"{self.api_url}/debug/check-reminders")
             
             if response.status_code == 200:
                 data = response.json()
                 self.log(f"Debug reminders response: {data}")
                 
                 # Check if response has expected structure for reminder checking
-                if isinstance(data, dict) and ("reminders_checked" in data or "total_reminders" in data or "message" in data):
+                if isinstance(data, dict) and ("status" in data or "message" in data):
                     self.log("Debug check-reminders endpoint working")
                     return True
                 else:
