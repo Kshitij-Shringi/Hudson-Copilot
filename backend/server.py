@@ -205,12 +205,6 @@ Examples:
 - "what's in my shopping list" → {{"intent":"list_show","confidence":0.9,"list_name":"Shopping","items":[],"action":"show list"}}
 - "remind me to call mom" → {{"intent":"reminder","confidence":0.9,"list_name":"","items":[],"action":"create reminder"}}
 
-For list operations, use these action types:
-- "add_to_list": Adding items to a list
-- "remove_from_list": Removing/deleting items from a list  
-- "show_list": Showing list contents
-- "complete_item": Marking items as done/completed
-- "create_list": Creating a new list
 """
     
     # Try Gemini first
