@@ -810,6 +810,15 @@ async def send_message_endpoint(message: TelegramMessage):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to send message: {str(e)}")
 
+@api_router.post("/debug/check-reminders")
+async def debug_check_reminders():
+    """Manually trigger reminder checking (for testing)"""
+    try:
+        await check_and_send_due_reminders()
+        return {"status": "success", "message": "Reminder check completed"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to check reminders: {str(e)}")
+
 # Include router in main app
 app.include_router(api_router)
 
