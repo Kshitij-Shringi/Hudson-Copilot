@@ -1482,16 +1482,18 @@ async def check_and_send_due_reminders():
         logger.error(f"Error checking due reminders: {str(e)}")
 
 def parse_natural_datetime(text: str) -> datetime:
-    """Parse natural language datetime expressions"""
+    """Parse natural language datetime expressions - assumes user is in IST timezone"""
     try:
-        current_time = datetime.now(timezone.utc)
+        # Get current time in IST (UTC + 5:30)
+        current_utc = datetime.now(timezone.utc)
+        current_ist = current_utc + timedelta(hours=5, minutes=30)
         text_lower = text.lower()
         
         import re
         
         # Handle "tomorrow at Xpm" or "tomorrow at X:XX pm"
         if "tomorrow" in text_lower:
-            tomorrow = current_time + timedelta(days=1)
+            tomorrow_ist = current_ist + timedelta(days=1)
             
             # Look for time patterns
             time_patterns = [
@@ -1520,12 +1522,15 @@ def parse_natural_datetime(text: str) -> datetime:
                     elif am_pm == 'am' and hour == 12:
                         hour = 0
                     
-                    # Create tomorrow's date with the specified time (in UTC)
-                    target_time = tomorrow.replace(hour=hour, minute=minute, second=0, microsecond=0)
-                    return target_time
+                    # Create tomorrow's date with the specified time IN IST
+                    target_time_ist = tomorrow_ist.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                    # Convert IST back to UTC for storage
+                    target_time_utc = target_time_ist - timedelta(hours=5, minutes=30)
+                    return target_time_utc
             
-            # If no time specified, default to 10 AM tomorrow
-            return tomorrow.replace(hour=10, minute=0, second=0, microsecond=0)
+            # If no time specified, default to 10 AM tomorrow IST
+            default_ist = tomorrow_ist.replace(hour=10, minute=0, second=0, microsecond=0)
+            return default_ist - timedelta(hours=5, minutes=30)
         
         # Handle "today at Xpm"
         if "today" in text_lower:
