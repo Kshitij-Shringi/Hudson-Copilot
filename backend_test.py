@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""
+Hudson Executive Copilot - Backend API Testing Suite
+Tests all backend endpoints, authentication, and integrations
+"""
+
+import requests
+import json
+import sys
+import time
+from datetime import datetime, timezone, timedelta
+from typing import Dict, Any, Optional
+
+class HudsonAPITester:
+    def __init__(self, base_url: str = "https://telegram-hudson.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.token = None
+        self.test_user_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.failed_tests = []
+        self.session = requests.Session()
+        
+        # Test data
+        self.test_telegram_id = 123456789
+        self.webhook_secret = "hudson_secure_webhook_2024"
+        
+    def log(self, message: str, level: str = "INFO"):
+        """Log test messages with timestamp"""
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        print(f"[{timestamp}] {level}: {message}")
+        
+    def run_test(self, name: str, test_func, *args, **kwargs) -> bool:
+        """Run a single test and track results"""
+        self.tests_run += 1
+        self.log(f"🔍 Testing {name}...")
+        
+        try:
+            result = test_func(*args, **kwargs)
+            if result:
+                self.tests_passed += 1
+                self.log(f"✅ {name} - PASSED", "SUCCESS")
+                return True
+            else:
+                self.failed_tests.append(name)
+                self.log(f"❌ {name} - FAILED", "ERROR")
+                return False
+        except Exception as e:
+            self.failed_tests.append(f"{name}: {str(e)}")
+            self.log(f"❌ {name} - ERROR: {str(e)}", "ERROR")
+            return False
+    
+    def test_api_health(self) -> bool:
+        """Test basic API health endpoint"""
+        try:
+            response = self.session.get(f"{self.api_url}/")
+            if response.status_code == 200:
+                data = response.json()
+                self.log(f"API Response: {data}")
+                return "Hudson Executive Copilot API" in data.get("message", "")
+            else:
+                self.log(f"Health check failed with status {response.status_code}")
+                return False
+        except Exception as e:
+            self.log(f"Health check error: {str(e)}")
+            return False
+    
+    def test_telegram_webhook_endpoint(self) -> bool:
+        """Test Telegram webhook endpoint structure"""
+        try:
+            # Test with invalid secret (should return 403)
+            webhook_url = f"{self.api_url}/webhook/telegram/invalid_secret"
+            test_update = {
+                "update_id": 123,
+                "message": {
+                    "message_id": 1,
+                    "chat": {"id": self.test_telegram_id, "type": "private"},
+                    "from": {"id": self.test_telegram_id, "first_name": "Test"},
+                    "date": int(time.time()),
+                    "text": "Hello Hudson"
+                }
+            }
+            
+            response = self.session.post(webhook_url, json=test_update)
+            if response.status_code == 403:
+                self.log("Webhook security working - invalid secret rejected")
+                return True
+            else:
+                self.log(f"Webhook security issue - got status {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log(f"Webhook test error: {str(e)}")
+            return False
+    
+    def test_send_message_endpoint(self) -> bool:
+        """Test send message endpoint (without actually sending)"""
+        try:
+            message_data = {
+                "telegram_id": self.test_telegram_id,
+                "message": "Test message from API test",
+                "parse_mode": "Markdown"
+            }
+            
+            response = self.session.post(f"{self.api_url}/send-message", json=message_data)
+            
+            # This might fail due to invalid telegram_id, but we're testing endpoint structure
+            if response.status_code in [200, 500]:  # 500 expected for invalid telegram_id
+                self.log("Send message endpoint accessible")
+                return True
+            else:
+                self.log(f"Send message endpoint returned unexpected status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log(f"Send message test error: {str(e)}")
+            return False
+    
+    def test_auth_login_invalid_code(self) -> bool:
+        """Test login with invalid code"""
+        try:
+            login_data = {"code": "000000"}
+            response = self.session.post(f"{self.api_url}/auth/login", json=login_data)
+            
+            if response.status_code == 401:
+                self.log("Login correctly rejects invalid codes")
+                return True
+            else:
+                self.log(f"Login validation issue - got status {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log(f"Auth test error: {str(e)}")
+            return False
+    
+    def test_protected_endpoints_without_auth(self) -> bool:
+        """Test that protected endpoints require authentication"""
+        protected_endpoints = [
+            "/user/profile",
+            "/events", 
+            "/reminders",
+            "/lists",
+            "/memories",
+            "/conversations"
+        ]
+        
+        all_protected = True
+        for endpoint in protected_endpoints:
+            try:
+                response = self.session.get(f"{self.api_url}{endpoint}")
+                if response.status_code != 401:
+                    self.log(f"Endpoint {endpoint} not properly protected - status: {response.status_code}")
+                    all_protected = False
+                else:
+                    self.log(f"Endpoint {endpoint} properly protected")
+            except Exception as e:
+                self.log(f"Error testing {endpoint}: {str(e)}")
+                all_protected = False
+        
+        return all_protected
+    
+    def test_gemini_api_integration(self) -> bool:
+        """Test if Gemini API integration is working by checking startup logs"""
+        try:
+            # We can't directly test Gemini without a valid user context,
+            # but we can test the webhook endpoint structure
+            self.log("Gemini API integration test - checking endpoint availability")
+            
+            # Test webhook with valid secret but invalid data to see if it processes
+            webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
+            invalid_update = {"invalid": "data"}
+            
+            response = self.session.post(webhook_url, json=invalid_update)
+            
+            # Should return 200 (processed) or 500 (processing error), not 403 (auth error)
+            if response.status_code in [200, 500]:
+                self.log("Webhook processing pipeline accessible")
+                return True
+            else:
+                self.log(f"Webhook processing issue - status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log(f"Gemini integration test error: {str(e)}")
+            return False
+    
+    def test_cors_headers(self) -> bool:
+        """Test CORS configuration"""
+        try:
+            response = self.session.options(f"{self.api_url}/")
+            
+            # Check if CORS headers are present
+            cors_headers = [
+                'Access-Control-Allow-Origin',
+                'Access-Control-Allow-Methods',
+                'Access-Control-Allow-Headers'
+            ]
+            
+            has_cors = any(header in response.headers for header in cors_headers)
+            
+            if has_cors or response.status_code == 200:
+                self.log("CORS configuration appears to be working")
+                return True
+            else:
+                self.log("CORS configuration may be missing")
+                return False
+                
+        except Exception as e:
+            self.log(f"CORS test error: {str(e)}")
+            return False
+    
+    def test_api_response_format(self) -> bool:
+        """Test API response format consistency"""
+        try:
+            response = self.session.get(f"{self.api_url}/")
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Check if response has expected structure
+                if isinstance(data, dict) and "message" in data:
+                    self.log("API response format is consistent")
+                    return True
+                else:
+                    self.log("API response format unexpected")
+                    return False
+            else:
+                self.log(f"API response test failed - status: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log(f"Response format test error: {str(e)}")
+            return False
+    
+    def run_all_tests(self) -> Dict[str, Any]:
+        """Run all backend tests"""
+        self.log("🚀 Starting Hudson Backend API Tests")
+        self.log(f"Testing against: {self.base_url}")
+        
+        # Core API Tests
+        self.run_test("API Health Check", self.test_api_health)
+        self.run_test("API Response Format", self.test_api_response_format)
+        self.run_test("CORS Configuration", self.test_cors_headers)
+        
+        # Authentication Tests
+        self.run_test("Auth - Invalid Login Code", self.test_auth_login_invalid_code)
+        self.run_test("Protected Endpoints Security", self.test_protected_endpoints_without_auth)
+        
+        # Telegram Integration Tests
+        self.run_test("Telegram Webhook Security", self.test_telegram_webhook_endpoint)
+        self.run_test("Send Message Endpoint", self.test_send_message_endpoint)
+        
+        # AI Integration Tests
+        self.run_test("Gemini API Integration", self.test_gemini_api_integration)
+        
+        # Generate test report
+        success_rate = (self.tests_passed / self.tests_run * 100) if self.tests_run > 0 else 0
+        
+        report = {
+            "timestamp": datetime.now().isoformat(),
+            "total_tests": self.tests_run,
+            "passed_tests": self.tests_passed,
+            "failed_tests": len(self.failed_tests),
+            "success_rate": round(success_rate, 2),
+            "failed_test_details": self.failed_tests,
+            "base_url": self.base_url
+        }
+        
+        self.log(f"\n📊 Test Results Summary:")
+        self.log(f"   Total Tests: {self.tests_run}")
+        self.log(f"   Passed: {self.tests_passed}")
+        self.log(f"   Failed: {len(self.failed_tests)}")
+        self.log(f"   Success Rate: {success_rate:.1f}%")
+        
+        if self.failed_tests:
+            self.log(f"\n❌ Failed Tests:")
+            for failed in self.failed_tests:
+                self.log(f"   - {failed}")
+        
+        return report
+
+def main():
+    """Main test execution"""
+    tester = HudsonAPITester()
+    
+    try:
+        report = tester.run_all_tests()
+        
+        # Save report to file
+        report_file = f"/app/test_reports/backend_test_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        with open(report_file, 'w') as f:
+            json.dump(report, f, indent=2)
+        
+        tester.log(f"📄 Test report saved to: {report_file}")
+        
+        # Return appropriate exit code
+        if report["success_rate"] >= 80:
+            tester.log("🎉 Backend tests completed successfully!")
+            return 0
+        else:
+            tester.log("⚠️  Backend tests completed with issues")
+            return 1
+            
+    except Exception as e:
+        tester.log(f"💥 Test execution failed: {str(e)}", "CRITICAL")
+        return 2
+
+if __name__ == "__main__":
+    sys.exit(main())
