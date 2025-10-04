@@ -413,6 +413,96 @@ Just chat naturally - I'll understand! 😊"""
     
     await send_telegram_message(telegram_id, help_text)
 
+async def handle_reminder_response(user: User, message_text: str) -> bool:
+    """Handle user responses to reminders (snooze, complete, dismiss)"""
+    try:
+        import re
+        
+        # Check for snooze requests
+        snooze_patterns = [
+            r'snooze.*?(\d+).*?min',
+            r'snooze.*?(\d+).*?hour',
+            r'snooze for (\d+)',
+            r'snooze'
+        ]
+        
+        for pattern in snooze_patterns:
+            match = re.search(pattern, message_text)
+            if match:
+                # Extract time or default to 30 minutes
+                if match.groups() and match.group(1):
+                    snooze_minutes = int(match.group(1))
+                    if 'hour' in message_text:
+                        snooze_minutes *= 60
+                else:
+                    snooze_minutes = 30  # Default snooze
+                
+                # Get the most recent sent reminder for this user
+                recent_reminder = await db.reminders.find_one(
+                    {"user_id": user.id, "status": "sent"},
+                    sort=[("reminder_datetime", -1)]
+                )
+                
+                if recent_reminder:
+                    # Create new snooze time
+                    new_reminder_time = datetime.now(timezone.utc) + timedelta(minutes=snooze_minutes)
+                    
+                    # Update the reminder
+                    await db.reminders.update_one(
+                        {"id": recent_reminder["id"]},
+                        {"$set": {
+                            "status": "pending",
+                            "reminder_datetime": new_reminder_time
+                        }}
+                    )
+                    
+                    await send_telegram_message(
+                        user.telegram_id, 
+                        f"✅ Reminder snoozed for {snooze_minutes} minutes! I'll remind you again at {new_reminder_time.strftime('%H:%M')}"
+                    )
+                    return True
+                else:
+                    await send_telegram_message(user.telegram_id, "No recent reminder found to snooze.")
+                    return True
+        
+        # Check for completion
+        if any(word in message_text for word in ['complete', 'done', 'finished', 'mark as completed']):
+            recent_reminder = await db.reminders.find_one(
+                {"user_id": user.id, "status": "sent"},
+                sort=[("reminder_datetime", -1)]
+            )
+            
+            if recent_reminder:
+                await db.reminders.update_one(
+                    {"id": recent_reminder["id"]},
+                    {"$set": {"status": "completed"}}
+                )
+                
+                await send_telegram_message(user.telegram_id, "✅ Great job! Reminder marked as completed.")
+                return True
+        
+        # Check for dismissal
+        if any(word in message_text for word in ['dismiss', 'cancel', 'ignore', 'delete']):
+            recent_reminder = await db.reminders.find_one(
+                {"user_id": user.id, "status": "sent"},
+                sort=[("reminder_datetime", -1)]
+            )
+            
+            if recent_reminder:
+                await db.reminders.update_one(
+                    {"id": recent_reminder["id"]},
+                    {"$set": {"status": "dismissed"}}
+                )
+                
+                await send_telegram_message(user.telegram_id, "❌ Reminder dismissed.")
+                return True
+        
+        return False
+        
+    except Exception as e:
+        logger.error(f"Error handling reminder response: {str(e)}")
+        return False
+
 async def get_user_context(user_id: str) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
