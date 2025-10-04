@@ -1385,13 +1385,93 @@ async def retrieve_memory_from_message(user: User, intent_data: Dict[str, Any], 
 async def handle_calendar_deletion(user: User, message_text: str):
     """Handle calendar event deletion requests"""
     try:
-        await send_telegram_message(
-            user.telegram_id, 
-            "📅 Calendar deletion feature is coming soon! For now, you can delete events directly in Google Calendar."
-        )
+        service = await get_google_calendar_service(user.id)
+        
+        if not service:
+            await send_telegram_message(
+                user.telegram_id, 
+                "📅 To delete calendar events, please connect Google Calendar first. Use /login to access the dashboard and connect your calendar."
+            )
+            return
+        
+        # Get upcoming events to find matches
+        time_min = datetime.now(timezone.utc).isoformat()
+        time_max = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        
+        events_result = service.events().list(
+            calendarId='primary',
+            timeMin=time_min,
+            timeMax=time_max,
+            maxResults=20,
+            singleEvents=True,
+            orderBy='startTime'
+        ).execute()
+        
+        events = events_result.get('items', [])
+        
+        if not events:
+            await send_telegram_message(user.telegram_id, "📅 No upcoming events found to delete.")
+            return
+        
+        # Simple keyword matching for now
+        message_lower = message_text.lower()
+        matching_events = []
+        
+        for event in events:
+            title = event.get('summary', '').lower()
+            if any(word in title for word in message_lower.split() if len(word) > 2):
+                matching_events.append(event)
+        
+        if not matching_events:
+            # Show available events for deletion
+            response = "📅 I couldn't find a specific event to delete. Here are your upcoming events:\n\n"
+            for i, event in enumerate(events[:5], 1):
+                title = event.get('summary', 'Untitled')
+                start = event['start'].get('dateTime', event['start'].get('date'))
+                if 'T' in start:
+                    event_dt = datetime.fromisoformat(start.replace('Z', '+00:00'))
+                    ist_dt = event_dt + timedelta(hours=5, minutes=30)
+                    time_str = ist_dt.strftime('%m/%d at %H:%M IST')
+                else:
+                    time_str = start
+                response += f"{i}. {title} ({time_str})\n"
+            
+            response += "\nTo delete an event, be more specific with the event name."
+            
+        elif len(matching_events) == 1:
+            # Delete the single matching event
+            event = matching_events[0]
+            try:
+                service.events().delete(calendarId='primary', eventId=event['id']).execute()
+                title = event.get('summary', 'Event')
+                await send_telegram_message(user.telegram_id, f"✅ Deleted '{title}' from your calendar!")
+                logger.info(f"Deleted calendar event: {event['id']} for user {user.id}")
+                return
+            except Exception as delete_error:
+                logger.error(f"Error deleting event {event['id']}: {str(delete_error)}")
+                response = f"❌ Failed to delete '{event.get('summary', 'Event')}'. Please try again or delete it directly in Google Calendar."
+        
+        else:
+            # Multiple matches - ask for clarification
+            response = f"📅 Found {len(matching_events)} matching events:\n\n"
+            for i, event in enumerate(matching_events, 1):
+                title = event.get('summary', 'Untitled')
+                start = event['start'].get('dateTime', event['start'].get('date'))
+                if 'T' in start:
+                    event_dt = datetime.fromisoformat(start.replace('Z', '+00:00'))
+                    ist_dt = event_dt + timedelta(hours=5, minutes=30)
+                    time_str = ist_dt.strftime('%m/%d at %H:%M IST')
+                else:
+                    time_str = start
+                response += f"{i}. {title} ({time_str})\n"
+            
+            response += "\nPlease be more specific about which event you want to delete."
+        
+        await send_telegram_message(user.telegram_id, response)
         
     except Exception as e:
         logger.error(f"Error handling calendar deletion: {str(e)}")
+        await send_telegram_message(user.telegram_id, "I had trouble accessing your calendar for deletion. Please try again.")
 
 async def handle_web_search(user: User, intent_data: Dict[str, Any], message_text: str):
     """Handle web search requests for weather, news, facts, etc."""
