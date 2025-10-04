@@ -504,8 +504,15 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         elif primary_intent == "timezone":
             # Response already handled in generate_response_from_classification
             pass
-        elif primary_intent == "memory":
+        elif primary_intent == "memory_store":
             await store_memory_from_message(user, message_text)
+        elif primary_intent == "memory_retrieve":
+            await retrieve_memory_from_message(user, intent_data, message_text)
+        elif primary_intent in ["greeting", "farewell", "weather", "question", "timezone"]:
+            # These are handled by conversational response only
+            pass
+        elif primary_intent == "calendar_delete":
+            await handle_calendar_deletion(user, message_text)
         
         # For list_show, we don't send the generic response - the show function handles it
         if primary_intent == "list_show":
