@@ -554,7 +554,7 @@ async def handle_list_request(user: User, message_text: str):
                 if not incomplete_items and not completed_items:
                     response += "Your list is empty."
             else:
-                response = f"Your {list_name.lower()} list is empty. Add items by saying 'add [item] to {list_name.lower()} list'"
+                response = f"Your {list_name.lower()} list is empty."
             
             await send_telegram_message(user.telegram_id, response)
         
