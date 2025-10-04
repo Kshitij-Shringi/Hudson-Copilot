@@ -25,6 +25,7 @@ const Dashboard = () => {
   const { user, logout } = useContext(AuthContext);
   const [isDark, setIsDark] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState({
     events: [],
