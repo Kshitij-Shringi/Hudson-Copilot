@@ -184,11 +184,8 @@ async def process_with_llm(user_message: str, user_context: Dict[str, Any]) -> D
     # Simplified approach - use LLM for intent classification only
     classification_prompt = f"""Analyze this message and classify the user's intent.
 
-CONVERSATION CONTEXT: {json.dumps(user_context.get('conversation_history', []), default=str)}
-CURRENT USER LISTS: {json.dumps(user_context.get('current_lists', []), default=str)}
-OTHER CONTEXT: {json.dumps({k: v for k, v in user_context.items() if k not in ['conversation_history', 'current_lists']}, default=str)}
-
-Current User Message: "{user_message}"
+User message: "{user_message}"
+Recent conversation: {json.dumps(user_context.get('conversation_history', [])[-2:], default=str)}
 
 CONTEXT AWARENESS RULES:
 1. If the user responds with "yes", "ok", "sure", "do it" etc. to a previous question, EXECUTE the action you proposed
