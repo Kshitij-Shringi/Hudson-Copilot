@@ -313,27 +313,40 @@ async def generate_response_from_classification(intent_classification: Dict[str,
         # Generate conversational response based on intent
         if intent == "list_add" and items:
             if len(items) == 1:
-                conversational_response = f"✅ I've added '{items[0]}' to your {list_name} list!"
+                conversational_response = f"✅ Added {items[0]}"
             else:
-                conversational_response = f"✅ I've added {len(items)} items to your {list_name} list!"
+                conversational_response = f"✅ Added {len(items)} items"
         elif intent == "list_remove" and items:
             if len(items) == 1:
-                conversational_response = f"✅ I've removed '{items[0]}' from your {list_name} list!"
+                conversational_response = f"✅ Removed {items[0]}"
             else:
-                conversational_response = f"✅ I've removed {len(items)} items from your {list_name} list!"
+                conversational_response = f"✅ Removed {len(items)} items"
         elif intent == "list_show":
-            conversational_response = f"Here's your {list_name} list:"
+            conversational_response = ""  # Will be replaced by actual list content
         elif intent == "list_complete" and items:
             if len(items) == 1:
-                conversational_response = f"✅ Great! I've marked '{items[0]}' as completed on your {list_name} list."
+                conversational_response = f"✅ Marked {items[0]} as completed"
             else:
-                conversational_response = f"✅ Great! I've marked {len(items)} items as completed on your {list_name} list."
+                conversational_response = f"✅ Marked {len(items)} items as completed"
         elif intent == "confirmation":
-            conversational_response = "✅ Got it! I've processed your confirmation."
+            conversational_response = "✅ Done!"
         elif intent == "reminder":
-            conversational_response = "⏰ I'll set up that reminder for you!"
+            conversational_response = "⏰ Reminder set!"
+        elif "what can you do" in user_message.lower() or "help" in user_message.lower():
+            conversational_response = """I can help you with:
+• 📝 Manage shopping lists, task lists, and work lists
+• ⏰ Set reminders for any time
+• 📅 Manage your calendar
+• 🧠 Remember your preferences
+
+Just chat naturally - say things like:
+"add milk to shopping list"
+"remind me to call mom at 6pm"  
+"what's in my task list"
+"remove bread from shopping list"
+"""
         else:
-            conversational_response = "I understand what you're asking. Let me help you with that!"
+            conversational_response = "How can I help you today?"
         
         # Create structured intent data
         intent_data = {
