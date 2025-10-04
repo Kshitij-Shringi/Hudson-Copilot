@@ -553,14 +553,16 @@ async def handle_list_request(user: User, message_text: str):
     try:
         message_lower = message_text.lower()
         
-        # Determine list type
+        # Determine list type - be more specific about detection
         list_name = "General"
         if "shopping" in message_lower or "grocery" in message_lower:
             list_name = "Shopping"
-        elif "todo" in message_lower or "task" in message_lower:
-            list_name = "Tasks"
+        elif "task" in message_lower or "todo" in message_lower or "to-do" in message_lower:
+            list_name = "Tasks"  
         elif "work" in message_lower:
             list_name = "Work"
+        
+        logger.info(f"Detected list type: {list_name} for message: {message_text}")
         
         # Check if user is asking for list contents
         if any(phrase in message_lower for phrase in ["what's in my", "whats in my", "show me", "list items", "check my"]):
