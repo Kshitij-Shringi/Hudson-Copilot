@@ -635,28 +635,43 @@ def parse_natural_datetime(text: str) -> datetime:
         
         import re
         
-        # Handle specific times like "17:15 IST" or "5:30 PM"
-        time_pattern = r'at (\d{1,2}):(\d{2})'
-        time_match = re.search(time_pattern, text_lower)
-        if time_match:
-            hour = int(time_match.group(1))
-            minute = int(time_match.group(2))
-            
-            # If it's IST, convert to UTC (IST is UTC+5:30)
-            if "ist" in text_lower:
-                # Create IST time for today
-                target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
-                # Convert from IST to UTC (subtract 5:30)
-                target_time = target_time - timedelta(hours=5, minutes=30)
-            else:
-                # Assume it's in UTC or local time
-                target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
-            
-            # If the time has already passed today, schedule for tomorrow
-            if target_time <= current_time:
-                target_time += timedelta(days=1)
+        # Handle specific times like "17:15 IST", "5:30 PM", "5:24 pm"
+        time_patterns = [
+            r'at (\d{1,2}):(\d{2})\s*(pm|am)?',
+            r'(\d{1,2}):(\d{2})\s*(pm|am)',
+        ]
+        
+        for pattern in time_patterns:
+            time_match = re.search(pattern, text_lower)
+            if time_match:
+                hour = int(time_match.group(1))
+                minute = int(time_match.group(2))
+                am_pm = time_match.group(3) if len(time_match.groups()) >= 3 else None
                 
-            return target_time
+                # Convert to 24-hour format if PM/AM specified
+                if am_pm:
+                    if am_pm == 'pm' and hour != 12:
+                        hour += 12
+                    elif am_pm == 'am' and hour == 12:
+                        hour = 0
+                
+                # If it's IST, convert to UTC (IST is UTC+5:30)
+                if "ist" in text_lower:
+                    # Create IST time for today
+                    target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                    # Convert from IST to UTC (subtract 5:30)
+                    target_time = target_time - timedelta(hours=5, minutes=30)
+                else:
+                    # Assume it's in local timezone (IST) and convert to UTC
+                    target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                    # Convert from IST to UTC (subtract 5:30)
+                    target_time = target_time - timedelta(hours=5, minutes=30)
+                
+                # If the time has already passed today, schedule for tomorrow
+                if target_time <= current_time:
+                    target_time += timedelta(days=1)
+                    
+                return target_time
         
         # Handle "in X minutes/hours"
         if "in" in text_lower and ("minute" in text_lower or "hour" in text_lower):
