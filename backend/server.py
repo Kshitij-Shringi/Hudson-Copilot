@@ -626,10 +626,33 @@ def parse_natural_datetime(text: str) -> datetime:
         current_time = datetime.now(timezone.utc)
         text_lower = text.lower()
         
+        import re
+        
+        # Handle specific times like "17:15 IST" or "5:30 PM"
+        time_pattern = r'at (\d{1,2}):(\d{2})'
+        time_match = re.search(time_pattern, text_lower)
+        if time_match:
+            hour = int(time_match.group(1))
+            minute = int(time_match.group(2))
+            
+            # If it's IST, convert to UTC (IST is UTC+5:30)
+            if "ist" in text_lower:
+                # Create IST time for today
+                target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                # Convert from IST to UTC (subtract 5:30)
+                target_time = target_time - timedelta(hours=5, minutes=30)
+            else:
+                # Assume it's in UTC or local time
+                target_time = current_time.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            
+            # If the time has already passed today, schedule for tomorrow
+            if target_time <= current_time:
+                target_time += timedelta(days=1)
+                
+            return target_time
+        
         # Handle "in X minutes/hours"
         if "in" in text_lower and ("minute" in text_lower or "hour" in text_lower):
-            import re
-            
             # Extract number and unit
             if "minute" in text_lower:
                 match = re.search(r'in (\d+) minute', text_lower)
@@ -654,7 +677,7 @@ def parse_natural_datetime(text: str) -> datetime:
         return current_time + timedelta(minutes=5)
         
     except Exception as e:
-        logger.error(f"Error parsing datetime: {str(e)}")
+        logger.error(f"Error parsing datetime '{text}': {str(e)}")
         # Default fallback
         return datetime.now(timezone.utc) + timedelta(minutes=5)
 
