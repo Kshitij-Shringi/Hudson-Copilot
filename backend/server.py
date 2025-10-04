@@ -257,25 +257,26 @@ Examples:
         
         logger.info("Using Emergent LLM fallback successfully")
         
-        # Try to extract JSON from response
-        response_text = str(response)
+        # Parse the classification response
+        response_text = str(response).replace('```json', '').replace('```', '').strip()
         
-        # Remove JSON code blocks if present
-        response_text = response_text.replace('```json', '').replace('```', '')
-        
-        json_start = response_text.find('{')
-        json_end = response_text.rfind('}') + 1
-        
-        if json_start != -1 and json_end != -1:
-            conversational_response = response_text[:json_start].strip()
-            json_response = response_text[json_start:json_end]
-            try:
-                intent_data = json.loads(json_response)
-            except:
-                intent_data = {"confidence": 0.7, "primary_intent": "general_chat", "understanding": "Processed with fallback LLM", "actions": [], "context_updates": {}, "needs_clarification": False, "missing_info": [], "follow_up_suggestion": ""}
-        else:
-            conversational_response = response_text
-            intent_data = {"confidence": 0.7, "primary_intent": "general_chat", "understanding": "Processed with fallback LLM", "actions": [], "context_updates": {}, "needs_clarification": False, "missing_info": [], "follow_up_suggestion": ""}
+        try:
+            intent_classification = json.loads(response_text)
+            # Generate appropriate conversational response based on intent
+            conversational_response, intent_data = await generate_response_from_classification(intent_classification, user_message)
+        except json.JSONDecodeError:
+            logger.error(f"Failed to parse fallback LLM classification JSON: {response_text}")
+            conversational_response = "I understand you're trying to tell me something, but I'm having trouble processing it right now."
+            intent_data = {
+                "confidence": 0.5,
+                "primary_intent": "general_chat",
+                "understanding": "Failed to classify with fallback LLM",
+                "actions": [],
+                "context_updates": {},
+                "needs_clarification": True,
+                "missing_info": [],
+                "follow_up_suggestion": "Could you please rephrase that?"
+            }
         
         return {
             "conversational_response": conversational_response,
