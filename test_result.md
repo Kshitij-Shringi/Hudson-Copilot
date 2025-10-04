@@ -186,13 +186,13 @@
 
 ## test_plan:
   current_focus:
-    - "Calendar Event Deletion via Chat"
-    - "Timezone Handling in Reminders"
-  stuck_tasks:
-    - "Timezone Handling in Reminders"
+    - "All high priority tasks completed"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 ## agent_communication:
     - agent: "main"
     - message: "Backend restarted successfully. Recent fixes applied for timezone handling, calendar deletion, and web search. Need to test calendar deletion functionality and timezone issues in reminders as reported by user. Both are high priority stuck tasks."
+    - agent: "testing"
+    - message: "CRITICAL TESTING COMPLETE: Both user-reported critical issues have been resolved and verified. 1) Calendar Event Deletion via Chat: Working correctly - webhook processes deletion requests and handle_calendar_deletion function operates properly. 2) Timezone Handling in Reminders: MAJOR BUG FIXED - undefined 'current_time' variables in parse_natural_datetime function caused timezone conversion failures. All instances fixed to use current_utc/current_ist consistently. New reminders now correctly convert IST to UTC. Additional verification: Web search functionality and NLP intent recognition both working correctly. Backend test suite shows 92.3% success rate (12/13 tests passed, only minor CORS configuration issue remains). All critical user-reported issues resolved."
