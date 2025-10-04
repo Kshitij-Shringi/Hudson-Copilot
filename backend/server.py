@@ -1839,9 +1839,9 @@ def parse_natural_datetime(text: str, user_timezone: str = "UTC") -> datetime:
                     target_time_utc = target_time_local - timezone_offset
                     return target_time_utc
             
-            # If no time specified, default to 10 AM tomorrow IST
-            default_ist = tomorrow_ist.replace(hour=10, minute=0, second=0, microsecond=0)
-            return default_ist - timedelta(hours=5, minutes=30)
+            # If no time specified, default to 10 AM tomorrow in user's timezone
+            default_local = tomorrow_local.replace(hour=10, minute=0, second=0, microsecond=0)
+            return default_local - timezone_offset
         
         # Handle "today at Xpm"
         if "today" in text_lower:
