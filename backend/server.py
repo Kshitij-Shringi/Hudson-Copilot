@@ -548,6 +548,88 @@ async def update_list_from_action(user: User, parameters: Dict[str, Any]):
     except Exception as e:
         logger.error(f"Error updating list: {str(e)}")
 
+# ==============================================================================
+# REMINDER SCHEDULER
+# ==============================================================================
+
+async def check_and_send_due_reminders():
+    """Check for due reminders and send them"""
+    try:
+        current_time = datetime.now(timezone.utc)
+        
+        # Find all pending reminders that are due
+        due_reminders = await db.reminders.find({
+            "status": "pending",
+            "reminder_datetime": {"$lte": current_time}
+        }).to_list(length=100)
+        
+        logger.info(f"Found {len(due_reminders)} due reminders")
+        
+        for reminder_data in due_reminders:
+            try:
+                reminder = Reminder(**reminder_data)
+                
+                # Send the reminder message
+                reminder_message = f"⏰ **Reminder**\n\n{reminder.title}"
+                if reminder.description:
+                    reminder_message += f"\n\n{reminder.description}"
+                
+                reminder_message += "\n\n**Quick actions:**\n✅ Mark as completed\n🔔 Snooze for 30 minutes\n❌ Dismiss"
+                
+                await send_telegram_message(reminder.telegram_id, reminder_message)
+                
+                # Update reminder status
+                await db.reminders.update_one(
+                    {"id": reminder.id},
+                    {"$set": {"status": "sent"}}
+                )
+                
+                logger.info(f"Sent reminder '{reminder.title}' to user {reminder.telegram_id}")
+                
+            except Exception as e:
+                logger.error(f"Error sending individual reminder: {str(e)}")
+                
+    except Exception as e:
+        logger.error(f"Error checking due reminders: {str(e)}")
+
+def parse_natural_datetime(text: str) -> datetime:
+    """Parse natural language datetime expressions"""
+    try:
+        current_time = datetime.now(timezone.utc)
+        text_lower = text.lower()
+        
+        # Handle "in X minutes/hours"
+        if "in" in text_lower and ("minute" in text_lower or "hour" in text_lower):
+            import re
+            
+            # Extract number and unit
+            if "minute" in text_lower:
+                match = re.search(r'in (\d+) minute', text_lower)
+                if match:
+                    minutes = int(match.group(1))
+                    return current_time + timedelta(minutes=minutes)
+            
+            if "hour" in text_lower:
+                match = re.search(r'in (\d+) hour', text_lower)
+                if match:
+                    hours = int(match.group(1))
+                    return current_time + timedelta(hours=hours)
+        
+        # Handle "tomorrow" and similar
+        if "tomorrow" in text_lower:
+            return current_time + timedelta(days=1)
+        
+        if "next week" in text_lower:
+            return current_time + timedelta(days=7)
+            
+        # Default to 5 minutes from now if can't parse
+        return current_time + timedelta(minutes=5)
+        
+    except Exception as e:
+        logger.error(f"Error parsing datetime: {str(e)}")
+        # Default fallback
+        return datetime.now(timezone.utc) + timedelta(minutes=5)
+
 async def send_telegram_message(telegram_id: int, message: str, parse_mode: str = None):
     """Send message to Telegram user"""
     try:
