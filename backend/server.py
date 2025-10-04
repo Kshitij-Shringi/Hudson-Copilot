@@ -21,6 +21,11 @@ import jwt
 import hashlib
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from google.auth.transport.requests import Request as GoogleRequest
+import requests
+from urllib.parse import urlencode
 
 # Load environment variables
 ROOT_DIR = Path(__file__).parent
