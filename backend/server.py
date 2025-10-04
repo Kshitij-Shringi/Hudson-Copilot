@@ -1259,7 +1259,7 @@ async def show_calendar_events(user: User):
                 tz_abbr = get_timezone_abbreviation(user.timezone)
                 display_time = f" at {time_str} {tz_abbr}"
                 
-                # Use IST datetime for grouping
+                # Use local datetime for grouping
                 event_dt = ist_dt
             else:  # all-day
                 event_dt = datetime.fromisoformat(start)
