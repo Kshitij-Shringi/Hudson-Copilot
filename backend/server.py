@@ -585,13 +585,20 @@ async def check_and_send_due_reminders():
     try:
         current_time = datetime.now(timezone.utc)
         
+        # Find all reminders first for debugging
+        all_reminders = await db.reminders.find({}).to_list(length=100)
+        logger.info(f"Total reminders in DB: {len(all_reminders)}")
+        
+        for r in all_reminders:
+            logger.info(f"Reminder: '{r.get('title', 'No title')}' at {r.get('reminder_datetime')} (status: {r.get('status', 'unknown')})")
+        
         # Find all pending reminders that are due
         due_reminders = await db.reminders.find({
             "status": "pending",
             "reminder_datetime": {"$lte": current_time}
         }).to_list(length=100)
         
-        logger.info(f"Found {len(due_reminders)} due reminders")
+        logger.info(f"Found {len(due_reminders)} due reminders (current time: {current_time})")
         
         for reminder_data in due_reminders:
             try:
@@ -615,7 +622,7 @@ async def check_and_send_due_reminders():
                 logger.info(f"Sent reminder '{reminder.title}' to user {reminder.telegram_id}")
                 
             except Exception as e:
-                logger.error(f"Error sending individual reminder: {str(e)}")
+                logger.error(f"Error sending individual reminder '{reminder_data.get('title', 'Unknown')}': {str(e)}")
                 
     except Exception as e:
         logger.error(f"Error checking due reminders: {str(e)}")
