@@ -303,6 +303,74 @@ Examples:
             }
         }
 
+async def generate_response_from_classification(intent_classification: Dict[str, Any], user_message: str) -> tuple[str, Dict[str, Any]]:
+    """Generate appropriate conversational response based on intent classification"""
+    try:
+        intent = intent_classification.get("intent", "general")
+        confidence = intent_classification.get("confidence", 0.5)
+        list_name = intent_classification.get("list_name", "Shopping")
+        items = intent_classification.get("items", [])
+        action = intent_classification.get("action", "")
+        
+        # Generate conversational response based on intent
+        if intent == "list_add" and items:
+            if len(items) == 1:
+                conversational_response = f"✅ I've added '{items[0]}' to your {list_name} list!"
+            else:
+                conversational_response = f"✅ I've added {len(items)} items to your {list_name} list!"
+        elif intent == "list_remove" and items:
+            if len(items) == 1:
+                conversational_response = f"✅ I've removed '{items[0]}' from your {list_name} list!"
+            else:
+                conversational_response = f"✅ I've removed {len(items)} items from your {list_name} list!"
+        elif intent == "list_show":
+            conversational_response = f"Here's your {list_name} list:"
+        elif intent == "list_complete" and items:
+            if len(items) == 1:
+                conversational_response = f"✅ Great! I've marked '{items[0]}' as completed on your {list_name} list."
+            else:
+                conversational_response = f"✅ Great! I've marked {len(items)} items as completed on your {list_name} list."
+        elif intent == "confirmation":
+            conversational_response = "✅ Got it! I've processed your confirmation."
+        elif intent == "reminder":
+            conversational_response = "⏰ I'll set up that reminder for you!"
+        else:
+            conversational_response = "I understand what you're asking. Let me help you with that!"
+        
+        # Create structured intent data
+        intent_data = {
+            "confidence": confidence,
+            "primary_intent": intent,
+            "understanding": f"Classified as {intent} with {confidence:.1%} confidence",
+            "actions": [{
+                "type": f"{intent}_action",
+                "parameters": {
+                    "list_name": list_name,
+                    "items": items,
+                    "action": action
+                }
+            }] if intent != "general" else [],
+            "context_updates": {},
+            "needs_clarification": confidence < 0.7,
+            "missing_info": [],
+            "follow_up_suggestion": "" if confidence >= 0.7 else "Could you be more specific?"
+        }
+        
+        return conversational_response, intent_data
+        
+    except Exception as e:
+        logger.error(f"Error generating response from classification: {str(e)}")
+        return "I understand you're trying to tell me something, but I'm having trouble processing it right now.", {
+            "confidence": 0.3,
+            "primary_intent": "general_chat",
+            "understanding": "Failed to generate response",
+            "actions": [],
+            "context_updates": {},
+            "needs_clarification": True,
+            "missing_info": [],
+            "follow_up_suggestion": "Could you please rephrase that?"
+        }
+
 # ==============================================================================
 # BOT MESSAGE HANDLERS
 # ==============================================================================
