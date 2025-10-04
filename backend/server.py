@@ -470,6 +470,10 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         elif primary_intent == "help":
             # Help response is already handled in generate_response_from_classification
             pass
+        elif primary_intent == "calendar_show":
+            await show_calendar_events(user)
+        elif primary_intent == "calendar_add":
+            await create_calendar_event_from_intent(user, intent_data, message_text)
         
         # For list_show, we don't send the generic response - the show function handles it
         if primary_intent == "list_show":
