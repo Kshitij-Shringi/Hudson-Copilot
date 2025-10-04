@@ -149,11 +149,12 @@ class HudsonAPITester:
         for endpoint in protected_endpoints:
             try:
                 response = self.session.get(f"{self.api_url}{endpoint}")
-                if response.status_code != 401:
+                # Both 401 (Unauthorized) and 403 (Forbidden) indicate proper protection
+                if response.status_code not in [401, 403]:
                     self.log(f"Endpoint {endpoint} not properly protected - status: {response.status_code}")
                     all_protected = False
                 else:
-                    self.log(f"Endpoint {endpoint} properly protected")
+                    self.log(f"Endpoint {endpoint} properly protected (status: {response.status_code})")
             except Exception as e:
                 self.log(f"Error testing {endpoint}: {str(e)}")
                 all_protected = False
