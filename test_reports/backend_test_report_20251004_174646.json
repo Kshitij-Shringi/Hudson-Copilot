@@ -1,0 +1,11 @@
+{
+  "timestamp": "2025-10-04T17:46:46.680956",
+  "total_tests": 15,
+  "passed_tests": 14,
+  "failed_tests": 1,
+  "success_rate": 93.33,
+  "failed_test_details": [
+    "CORS Configuration"
+  ],
+  "base_url": "https://hudson-assistant-1.preview.emergentagent.com"
+}
