@@ -1538,8 +1538,9 @@ Live news integration is planned for future updates!"""
         elif any(word in message_lower for word in ["time", "what time", "clock"]):
             from datetime import datetime, timezone, timedelta
             current_utc = datetime.now(timezone.utc)
-            ist_time = current_utc + timedelta(hours=5, minutes=30)
-            response = f"🕐 **Current Time**\n\nIST: {ist_time.strftime('%H:%M:%S, %A, %B %d, %Y')}\nUTC: {current_utc.strftime('%H:%M:%S, %A, %B %d, %Y')}"
+            local_time = convert_utc_to_user_timezone(current_utc, user.timezone)
+            tz_abbr = get_timezone_abbreviation(user.timezone)
+            response = f"🕐 **Current Time**\n\n{tz_abbr}: {local_time.strftime('%H:%M:%S, %A, %B %d, %Y')}\nUTC: {current_utc.strftime('%H:%M:%S, %A, %B %d, %Y')}"
 
         else:
             # General knowledge or other search queries
