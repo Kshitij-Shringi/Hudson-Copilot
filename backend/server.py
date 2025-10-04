@@ -1118,6 +1118,127 @@ async def show_list_to_user(user: User, list_name: str):
     except Exception as e:
         logger.error(f"Error showing list to user: {str(e)}")
 
+async def show_calendar_events(user: User):
+    """Show user's calendar events"""
+    try:
+        # Try to get Google Calendar events first
+        service = await get_google_calendar_service(user.id)
+        
+        if not service:
+            await send_telegram_message(
+                user.telegram_id, 
+                "📅 To view your calendar, please connect Google Calendar first. Use /login to access the dashboard and connect your calendar."
+            )
+            return
+        
+        # Get events for today and next 7 days
+        time_min = datetime.now(timezone.utc).isoformat()
+        time_max = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        
+        events_result = service.events().list(
+            calendarId='primary',
+            timeMin=time_min,
+            timeMax=time_max,
+            maxResults=10,
+            singleEvents=True,
+            orderBy='startTime'
+        ).execute()
+        
+        events = events_result.get('items', [])
+        
+        if not events:
+            await send_telegram_message(user.telegram_id, "📅 No upcoming events in the next 7 days.")
+            return
+        
+        # Format events response
+        response = "📅 UPCOMING EVENTS\n\n"
+        
+        current_date = None
+        for event in events:
+            start = event['start'].get('dateTime', event['start'].get('date'))
+            
+            # Parse datetime
+            if 'T' in start:  # datetime
+                event_dt = datetime.fromisoformat(start.replace('Z', '+00:00'))
+                date_str = event_dt.strftime('%Y-%m-%d')
+                time_str = event_dt.strftime('%H:%M')
+                display_time = f" at {time_str}"
+            else:  # all-day
+                event_dt = datetime.fromisoformat(start)
+                date_str = event_dt.strftime('%Y-%m-%d')
+                display_time = " (All day)"
+            
+            # Group by date
+            if current_date != date_str:
+                current_date = date_str
+                day_name = event_dt.strftime('%A, %B %d')
+                response += f"\n🗓️ {day_name}\n"
+            
+            title = event.get('summary', 'Untitled')
+            response += f"• {title}{display_time}\n"
+        
+        await send_telegram_message(user.telegram_id, response)
+        
+    except Exception as e:
+        logger.error(f"Error showing calendar events: {str(e)}")
+        await send_telegram_message(user.telegram_id, "Sorry, I had trouble accessing your calendar.")
+
+async def create_calendar_event_from_intent(user: User, intent_data: Dict[str, Any], message_text: str):
+    """Create calendar event from user message"""
+    try:
+        service = await get_google_calendar_service(user.id)
+        
+        if not service:
+            await send_telegram_message(
+                user.telegram_id, 
+                "📅 To create calendar events, please connect Google Calendar first. Use /login to access the dashboard and connect your calendar."
+            )
+            return
+        
+        # Extract event details from message
+        actions = intent_data.get("actions", [])
+        if actions:
+            parameters = actions[0].get("parameters", {})
+            items = parameters.get("items", [])
+            event_title = items[0] if items else "New Event"
+        else:
+            event_title = "New Event"
+        
+        # Parse time from message (simplified - we can enhance this later)
+        event_datetime = parse_natural_datetime(message_text)
+        end_datetime = event_datetime + timedelta(hours=1)  # Default 1-hour duration
+        
+        # Create event in Google Calendar
+        google_event = {
+            'summary': event_title,
+            'start': {
+                'dateTime': event_datetime.isoformat(),
+                'timeZone': 'UTC'
+            },
+            'end': {
+                'dateTime': end_datetime.isoformat(),
+                'timeZone': 'UTC'
+            }
+        }
+        
+        created_event = service.events().insert(
+            calendarId='primary',
+            body=google_event
+        ).execute()
+        
+        # Format confirmation message
+        formatted_time = event_datetime.strftime('%A, %B %d at %H:%M UTC')
+        await send_telegram_message(
+            user.telegram_id, 
+            f"✅ Created '{event_title}' on {formatted_time}"
+        )
+        
+        logger.info(f"Created calendar event for user {user.id}: {created_event['id']}")
+        
+    except Exception as e:
+        logger.error(f"Error creating calendar event from intent: {str(e)}")
+        await send_telegram_message(user.telegram_id, "Sorry, I had trouble creating that calendar event.")
+
 async def get_user_context(user_id: str, telegram_id: int) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
