@@ -351,25 +351,48 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
         # Get user context for LLM
         user_context = await get_user_context(user.id)
         
-        # Process with LLM
-        llm_response = await process_with_llm(message_text, user_context)
+        # Check if message was handled by specialized handlers
+        message_handled = False
         
-        # Save conversation
-        conversation = Conversation(
-            user_id=user.id,
-            telegram_id=telegram_id,
-            message_text=message_text,
-            message_type=message_type,
-            bot_response=llm_response["conversational_response"],
-            intent_data=llm_response["intent_data"]
-        )
-        await db.conversations.insert_one(conversation.dict())
+        # List requests - check and create lists (check this FIRST to avoid double processing)
+        message_lower = message_text.lower()
+        if any(phrase in message_lower for phrase in ["add", "shopping list", "grocery list", "what's in my", "list items", "whats in my"]):
+            if any(phrase in message_lower for phrase in ["add", "shopping", "grocery", "list"]):
+                await handle_list_request(user, message_text)
+                message_handled = True
         
-        # Process actions from LLM response
-        await process_llm_actions(user, llm_response["intent_data"], message_text)
-        
-        # Send response to user
-        await send_telegram_message(telegram_id, llm_response["conversational_response"])
+        # Only process with LLM if not handled by specialized handlers
+        if not message_handled:
+            # Process with LLM
+            llm_response = await process_with_llm(message_text, user_context)
+            
+            # Save conversation
+            conversation = Conversation(
+                user_id=user.id,
+                telegram_id=telegram_id,
+                message_text=message_text,
+                message_type=message_type,
+                bot_response=llm_response["conversational_response"],
+                intent_data=llm_response["intent_data"]
+            )
+            await db.conversations.insert_one(conversation.dict())
+            
+            # Process actions from LLM response
+            await process_llm_actions(user, llm_response["intent_data"], message_text)
+            
+            # Send response to user
+            await send_telegram_message(telegram_id, llm_response["conversational_response"])
+        else:
+            # Save conversation for specialized handlers too
+            conversation = Conversation(
+                user_id=user.id,
+                telegram_id=telegram_id,
+                message_text=message_text,
+                message_type=message_type,
+                bot_response="[List operation handled]",
+                intent_data={"primary_intent": "list_management"}
+            )
+            await db.conversations.insert_one(conversation.dict())
         
     except Exception as e:
         logger.error(f"Error handling message: {str(e)}")
