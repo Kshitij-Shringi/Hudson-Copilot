@@ -445,6 +445,9 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
             await process_reminder_intent(user, message_text)
         elif primary_intent == "confirmation":
             await process_confirmation_intent(user, intent_data)
+        elif primary_intent == "help":
+            # Help response is already handled in generate_response_from_classification
+            pass
         
         # For list_show, we don't send the generic response - the show function handles it
         if primary_intent == "list_show":
