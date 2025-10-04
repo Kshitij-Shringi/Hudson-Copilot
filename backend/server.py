@@ -1833,10 +1833,10 @@ def parse_natural_datetime(text: str, user_timezone: str = "UTC") -> datetime:
                     elif am_pm == 'am' and hour == 12:
                         hour = 0
                     
-                    # Create tomorrow's date with the specified time IN IST
-                    target_time_ist = tomorrow_ist.replace(hour=hour, minute=minute, second=0, microsecond=0)
-                    # Convert IST back to UTC for storage
-                    target_time_utc = target_time_ist - timedelta(hours=5, minutes=30)
+                    # Create tomorrow's date with the specified time in user's timezone
+                    target_time_local = tomorrow_local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                    # Convert user's timezone back to UTC for storage
+                    target_time_utc = target_time_local - timezone_offset
                     return target_time_utc
             
             # If no time specified, default to 10 AM tomorrow IST
