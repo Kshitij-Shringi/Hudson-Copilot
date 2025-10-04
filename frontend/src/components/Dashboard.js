@@ -33,6 +33,10 @@ const Dashboard = () => {
     memories: [],
     conversations: []
   });
+  const [integrations, setIntegrations] = useState({
+    google_calendar: false,
+    outlook_calendar: false
+  });
 
   useEffect(() => {
     fetchDashboardData();
