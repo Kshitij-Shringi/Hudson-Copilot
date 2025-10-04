@@ -1271,7 +1271,7 @@ async def create_calendar_event_from_intent(user: User, intent_data: Dict[str, A
             event_title = "New Event"
         
         # Parse time from message (simplified - we can enhance this later)
-        event_datetime = parse_natural_datetime(message_text)
+        event_datetime = parse_natural_datetime(message_text, user.timezone)
         end_datetime = event_datetime + timedelta(hours=1)  # Default 1-hour duration
         
         # Create event in Google Calendar
