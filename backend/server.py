@@ -222,6 +222,8 @@ Examples:
 - "remind me to call mom" → {{"intent":"reminder","confidence":0.9,"list_name":"","items":[],"action":"create reminder"}}
 - "what can you do" → {{"intent":"help","confidence":0.9,"list_name":"","items":[],"action":"show capabilities"}}
 - "hello" → {{"intent":"general","confidence":0.9,"list_name":"","items":[],"action":"greeting"}}
+- "what's on my calendar today" → {{"intent":"calendar_show","confidence":0.9,"list_name":"","items":[],"action":"show calendar"}}
+- "schedule a meeting tomorrow at 2pm" → {{"intent":"calendar_add","confidence":0.9,"list_name":"","items":["meeting"],"action":"create event"}}
 
 """
     
