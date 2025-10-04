@@ -226,45 +226,65 @@ const Dashboard = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'overview' && (
           <div className="space-y-8" data-testid="overview-tab">
-            {/* Quick Stats */}
+            {/* Quick Stats - Clickable */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="stat-card">
+              <div 
+                className="stat-card cursor-pointer transform hover:scale-105 transition-all duration-200"
+                onClick={() => handleCardClick('events')}
+                data-testid="events-stat-card"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-white/80 text-sm">Today's Events</p>
                     <p className="text-3xl font-bold text-white">{getTodayEvents().length}</p>
+                    <p className="text-white/60 text-xs mt-1">Click to view</p>
                   </div>
                   <Calendar className="w-8 h-8 text-white/60" />
                 </div>
               </div>
               
-              <div className="dashboard-card">
+              <div 
+                className="dashboard-card cursor-pointer transform hover:scale-105 transition-all duration-200"
+                onClick={() => handleCardClick('reminders')}
+                data-testid="reminders-stat-card"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-600 text-sm">Pending Reminders</p>
                     <p className="text-3xl font-bold text-gray-900">{getPendingReminders().length}</p>
+                    <p className="text-gray-500 text-xs mt-1">Click to manage</p>
                   </div>
                   <Clock className="w-8 h-8 text-blue-500" />
                 </div>
               </div>
               
-              <div className="dashboard-card">
+              <div 
+                className="dashboard-card cursor-pointer transform hover:scale-105 transition-all duration-200"
+                onClick={() => handleCardClick('lists')}
+                data-testid="lists-stat-card"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-600 text-sm">Smart Lists</p>
                     <p className="text-3xl font-bold text-gray-900">{data.lists.length}</p>
+                    <p className="text-gray-500 text-xs mt-1">Click to view</p>
                   </div>
                   <List className="w-8 h-8 text-green-500" />
                 </div>
               </div>
               
-              <div className="dashboard-card">
+              <div 
+                className="dashboard-card cursor-pointer transform hover:scale-105 transition-all duration-200"
+                onClick={() => handleCardClick('memory')}
+                data-testid="memory-stat-card"
+              >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-gray-600 text-sm">Completion Rate</p>
-                    <p className="text-3xl font-bold text-gray-900">{getCompletionRate()}%</p>
+                    <p className="text-gray-600 text-sm">Stored Memories</p>
+                    <p className="text-3xl font-bold text-gray-900">{data.memories.length}</p>
+                    <p className="text-gray-500 text-xs mt-1">Click to explore</p>
                   </div>
-                  <CheckCircle className="w-8 h-8 text-purple-500" />
+                  <Brain className="w-8 h-8 text-purple-500" />
                 </div>
               </div>
             </div>
