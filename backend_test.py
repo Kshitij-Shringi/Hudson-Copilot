@@ -12,7 +12,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, Optional
 
 class HudsonAPITester:
-    def __init__(self, base_url: str = "https://telegram-hudson.preview.emergentagent.com"):
+    def __init__(self, base_url: str = "https://hudson-assistant-1.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.token = None

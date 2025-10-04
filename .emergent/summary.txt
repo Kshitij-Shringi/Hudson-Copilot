@@ -1,0 +1,88 @@
+<analysis>
+The trajectory outlines the development of Hudson, a bot-first conversational assistant, from initial setup to feature implementation and iterative bug fixing. The process began with establishing the core backend using FastAPI and a frontend with React, focusing first on a visually appealing landing page. The AI engineer then implemented the Telegram bot, integrating an LLM (initially Gemini, with an Emergent LLM fallback due to API issues) for natural language processing.
+
+Development progressed through key features based on user feedback:
+1.  **Reminder System:** Initially, reminders were created but not delivered. A background scheduler was added, and issues with datetime parsing and message formatting were iteratively fixed.
+2.  **List Management:** This started with rigid regex-based commands and evolved into a more robust NLP-based intent system to handle adding, removing, and showing list items conversationally.
+3.  **Context Awareness:** A major challenge was making the bot remember the conversational context, especially for confirmations (e.g., responding yes to a question). This was addressed by feeding conversation history back into the LLM prompt.
+4.  **Google Calendar Integration:** An OAuth 2.0 flow was implemented, but it required significant debugging related to Google Cloud Console settings (redirect URI, test users, enabling the API) and, most critically, fixing incorrect timezone handling.
+
+The most recent work focuses on refining the conversational experience by fixing bugs related to timezone display, improving NLP robustness for varied phrasing, and adding missing functionalities like calendar event deletion and web search.
+</analysis>
+
+<product_requirements>
+The goal is to build Hudson, a conversational executive assistant. The primary user interface is a Telegram bot, designed for natural, human-like interaction. A secondary web dashboard serves as a landing page and a tool for advanced management and visualization.
+
+**Core Features Implemented:**
+-   **Telegram Bot:** The central point of interaction for all features.
+-   **Web Dashboard:** A React-based interface for login, viewing status, and managing integrations.
+-   **Authentication:** A secure login flow where users get a one-time code from the Telegram bot to access the web dashboard.
+-   **Reminder System:** Users can set reminders using natural language (e.g., remind me to call mom in 5 minutes). The bot sends a notification at the specified time.
+-   **Smart Lists:** Users can conversationally manage lists (e.g., shopping, tasks) by adding, removing, and viewing items.
+-   **Google Calendar Integration:** Users can connect their Google Calendar via the dashboard to view and create events through chat.
+
+**Key Design Philosophy:**
+-   **Bot-First:** Most tasks should be achievable purely through chat.
+-   **Conversational NLP:** The bot must understand user intent from natural language, not rigid commands.
+-   **Aesthetics:** The web interface should have a modern, clean design inspired by Notion and Linear, with a minimal, elegant aesthetic.
+</product_requirements>
+
+<key_technical_concepts>
+- **Backend:** FastAPI (Python)
+- **Frontend:** React, Tailwind CSS
+- **Database:** MongoDB
+- **Bot Integration:**  library with webhooks.
+- **NLP:** LLM-based intent classification. Initially Gemini, but switched to an  fallback due to persistent API errors.
+- **Background Tasks:**  for running the reminder delivery system.
+- **Authentication:** JWT sessions initiated by a one-time code from Telegram.
+- **API Integration:** Google Calendar API using OAuth 2.0 for calendar synchronization.
+</key_technical_concepts>
+
+<code_architecture>
+The application follows a standard monorepo structure with a separate frontend and backend.
+
+
+
+-   ****
+    -   **Importance:** This is the core of the application. It runs the FastAPI server, handles all API endpoints, manages the Telegram bot webhook, processes incoming messages, performs NLP intent classification via LLMs, interacts with the MongoDB database, and manages the background scheduler for reminders.
+    -   **Changes:** This file has been extensively modified throughout the project. Key changes include: adding the Telegram webhook logic; implementing the LLM call and JSON parsing for intent recognition; creating CRUD functions for users, reminders, and lists; building the entire reminder scheduler logic; adding Google Calendar OAuth endpoints and API wrappers; and iteratively refining the NLP prompts and context handling logic to improve conversational quality.
+
+-   ****
+    -   **Importance:** This is the main entry point for the React frontend. It sets up the application's routing, managing the display of the landing page, login component, and the main dashboard.
+    -   **Changes:** It was created to structure the initial UI, defining routes for  and the main dashboard view.
+
+-   ****
+    -   **Importance:** This component renders the main user dashboard after login. It fetches and displays user data, including integration statuses (like Google Calendar) and provides the interface for managing settings and integrations.
+    -   **Changes:** Initially created to show a basic overview. It was later enhanced to fetch and display the Google Calendar connection status, add a Connect button to initiate the OAuth flow, and implement a Disconnect feature. Clickable stat cards and a functional settings modal were also added to improve interactivity.
+
+-   ****
+    -   **Importance:** This component provides the user interface for the login process, guiding the user to get a code from the Telegram bot and submit it for authentication.
+    -   **Changes:** Created to handle the user login flow, providing clear instructions and form inputs.
+
+-   ****
+    -   **Importance:** A new component created to house user settings.
+    -   **Changes:** Added to provide a functional settings interface, including a dark mode toggle and the Disconnect Google Calendar functionality.
+</code_architecture>
+
+<pending_tasks>
+- **WhatsApp Integration:** A plan has been outlined, but the implementation has not started.
+- **Outlook Calendar Integration:** Mentioned in the initial requirements but not yet implemented.
+- **Implement More Conversational Intents:** A list of potential intents (emotional, social, informational) was generated to make the bot more human-like, but these have not been integrated yet.
+- **Dashboard List Visualization:** The dashboard does not yet display the user's lists created via the bot.
+</pending_tasks>
+
+<current_work>
+The AI engineer was in the middle of a major bug-fixing and feature-enhancement cycle based on user feedback that the bot was not working as intended. The user reported several critical issues simultaneously: incorrect timezone display in the calendar, poor NLP understanding of paraphrased requests, non-functional calendar event deletion, and a lack of general knowledge/search capabilities.
+
+The AI engineer's most recent actions were a direct response to these problems:
+1.  **Timezone Fix:** The  helper function in  was corrected to ensure UTC times are properly converted and displayed in IST.
+2.  **NLP Revamp:** The system prompt sent to the LLM was completely rewritten to be more robust, require a stricter JSON output, and include a  intent.
+3.  **Web Search Implementation:** A  function was added to  to handle the new  intent.
+4.  **Calendar Deletion:** A  function was implemented in  to finally add the missing delete functionality.
+
+The last action taken was to initiate a restart of the backend service to apply all these fixes. The system is currently awaiting this restart to see if the fixes are successful.
+</current_work>
+
+<optional_next_step>
+Restart the backend server to apply the recent fixes for timezone handling, NLP robustness, calendar deletion, and the new web search functionality.
+</optional_next_step>

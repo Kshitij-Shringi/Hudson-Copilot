@@ -10,7 +10,7 @@ from datetime import datetime
 
 class HudsonIntegrationTester:
     def __init__(self):
-        self.base_url = "https://telegram-hudson.preview.emergentagent.com"
+        self.base_url = "https://hudson-assistant-1.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
         self.webhook_secret = "hudson_secure_webhook_2024"
         self.test_telegram_id = 987654321  # Test user ID
