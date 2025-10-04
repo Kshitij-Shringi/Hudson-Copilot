@@ -225,8 +225,13 @@ Examples:
 - "what's on my calendar today" → {{"intent":"calendar_show","confidence":0.9,"list_name":"","items":[],"action":"show calendar"}}
 - "schedule a meeting tomorrow at 2pm" → {{"intent":"calendar_add","confidence":0.9,"list_name":"","items":["meeting"],"action":"create event"}}
 - "what timezone are we in" → {{"intent":"timezone","confidence":0.9,"list_name":"","items":[],"action":"show timezone"}}
-- "wifi password is 123456" → {{"intent":"memory","confidence":0.8,"list_name":"","items":[],"action":"store info"}}
-- "my wifi password is 123456" → {{"intent":"memory","confidence":0.8,"list_name":"","items":[],"action":"store info"}}
+- "wifi password is 123456" → {{"intent":"memory_store","confidence":0.8,"list_name":"","items":[],"action":"store info"}}
+- "what's my wifi password" → {{"intent":"memory_retrieve","confidence":0.8,"list_name":"","items":["wifi password"],"action":"retrieve info"}}
+- "hello" → {{"intent":"greeting","confidence":0.9,"list_name":"","items":[],"action":"greet user"}}
+- "goodbye" → {{"intent":"farewell","confidence":0.9,"list_name":"","items":[],"action":"say goodbye"}}
+- "what's the weather" → {{"intent":"weather","confidence":0.8,"list_name":"","items":[],"action":"get weather"}}
+- "how are you" → {{"intent":"question","confidence":0.7,"list_name":"","items":[],"action":"personal question"}}
+- "delete meeting tomorrow" → {{"intent":"calendar_delete","confidence":0.8,"list_name":"","items":[],"action":"delete event"}}
 
 For any message that doesn't clearly fit the above patterns, classify as "general" with confidence 0.6 and provide a helpful conversational response.
 
