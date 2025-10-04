@@ -1,0 +1,16 @@
+{
+  "timestamp": "2025-10-04T17:12:38.336852",
+  "total_tests": 13,
+  "passed_tests": 7,
+  "failed_tests": 6,
+  "success_rate": 53.85,
+  "failed_test_details": [
+    "CORS Configuration",
+    "Debug Check Reminders Endpoint",
+    "Calendar Event Deletion via Chat",
+    "Timezone Handling in Reminders",
+    "Web Search Functionality",
+    "Improved NLP Intent Recognition"
+  ],
+  "base_url": "https://hudson-assistant-1.preview.emergentagent.com"
+}
