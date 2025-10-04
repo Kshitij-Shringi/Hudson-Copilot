@@ -1257,6 +1257,32 @@ async def create_calendar_event_from_intent(user: User, intent_data: Dict[str, A
         logger.error(f"Error creating calendar event from intent: {str(e)}")
         await send_telegram_message(user.telegram_id, "Sorry, I had trouble creating that calendar event.")
 
+async def store_memory_from_message(user: User, message_text: str):
+    """Store memory/information from user message"""
+    try:
+        message_lower = message_text.lower()
+        
+        # Extract key-value pairs from common patterns
+        if " is " in message_lower:
+            parts = message_lower.split(" is ", 1)
+            key = parts[0].strip()
+            value = parts[1].strip()
+            
+            # Store in memory
+            memory = Memory(
+                user_id=user.id,
+                key=key,
+                value=value,
+                category="fact",
+                confidence=0.9
+            )
+            
+            await db.memories.insert_one(memory.dict())
+            logger.info(f"Stored memory for user {user.id}: {key} = {value}")
+        
+    except Exception as e:
+        logger.error(f"Error storing memory: {str(e)}")
+
 async def get_user_context(user_id: str, telegram_id: int) -> Dict[str, Any]:
     """Get user context for LLM processing"""
     try:
