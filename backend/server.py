@@ -201,8 +201,13 @@ Required JSON structure:
     "understanding": "Brief description of what the user wants",
     "actions": [
         {{
-            "type": "action_type",
-            "parameters": {{}},
+            "type": "create_reminder|create_event|add_to_list|remove_from_list|show_list|complete_item|create_list|store_memory|search_info",
+            "parameters": {{
+                "list_name": "Shopping|Tasks|Work|General",
+                "items": ["item1", "item2"],
+                "title": "reminder or event title",
+                "datetime": "parsed datetime string"
+            }},
             "requires_confirmation": false
         }}
     ],
@@ -211,6 +216,13 @@ Required JSON structure:
     "missing_info": [],
     "follow_up_suggestion": "Optional suggestion for next steps"
 }}
+
+For list operations, use these action types:
+- "add_to_list": Adding items to a list
+- "remove_from_list": Removing/deleting items from a list  
+- "show_list": Showing list contents
+- "complete_item": Marking items as done/completed
+- "create_list": Creating a new list
 """
     
     # Try Gemini first
