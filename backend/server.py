@@ -672,23 +672,26 @@ async def process_llm_actions(user: User, intent_data: Dict[str, Any], original_
         actions = intent_data.get("actions", [])
         
         # Handle different types of requests with fallback logic
+        message_lower = original_message.lower()
         
-        # Reminder requests
-        if "remind me" in original_message.lower():
+        # List requests - check and create lists (check this FIRST to avoid double processing)
+        if any(phrase in message_lower for phrase in ["add", "shopping list", "grocery list", "what's in my", "list items", "whats in my"]):
+            if any(phrase in message_lower for phrase in ["add", "shopping", "grocery", "list"]):
+                await handle_list_request(user, original_message)
+                return  # Exit early to avoid double processing
+        
+        # Reminder requests (only if not a list request)
+        if "remind me" in message_lower:
             title = original_message
-            if "remind me to" in original_message.lower():
-                title_part = original_message.lower().split("remind me to", 1)[1].strip()
+            if "remind me to" in message_lower:
+                title_part = message_lower.split("remind me to", 1)[1].strip()
                 title = title_part
-            elif "remind me" in original_message.lower():
-                title_part = original_message.lower().split("remind me", 1)[1].strip()
+            elif "remind me" in message_lower:
+                title_part = message_lower.split("remind me", 1)[1].strip()
                 title = title_part
             
             logger.info(f"Creating fallback reminder: '{title}'")
             await create_reminder_from_action(user, {"title": title})
-        
-        # List requests - check and create lists
-        elif any(phrase in original_message.lower() for phrase in ["shopping list", "grocery list", "add to list", "what's in my", "list items"]):
-            await handle_list_request(user, original_message)
         
         for action in actions:
             action_type = action.get("type")
