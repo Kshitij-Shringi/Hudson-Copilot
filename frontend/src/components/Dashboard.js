@@ -107,12 +107,14 @@ const Dashboard = () => {
   const handleDisconnectCalendar = async (provider) => {
     if (confirm(`Are you sure you want to disconnect ${provider} Calendar?`)) {
       try {
-        // TODO: Implement disconnect API endpoint
-        console.log(`Disconnecting ${provider} calendar...`);
+        if (provider === 'Google') {
+          await axios.delete(`${API}/integrations/google/disconnect`);
+        }
         // Refresh integration status
         fetchDashboardData();
       } catch (error) {
         console.error(`Error disconnecting ${provider} calendar:`, error);
+        alert(`Failed to disconnect ${provider} Calendar. Please try again.`);
       }
     }
   };
