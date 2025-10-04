@@ -856,6 +856,19 @@ async def startup_event():
             logger.info("Emergent LLM fallback connected successfully")
         except Exception as fallback_error:
             logger.error(f"Emergent LLM fallback also failed: {str(fallback_error)}")
+    
+    # Start the reminder scheduler
+    try:
+        scheduler.add_job(
+            check_and_send_due_reminders,
+            IntervalTrigger(seconds=30),  # Check every 30 seconds
+            id='reminder_checker',
+            name='Check and send due reminders'
+        )
+        scheduler.start()
+        logger.info("Reminder scheduler started - checking every 30 seconds")
+    except Exception as e:
+        logger.error(f"Failed to start reminder scheduler: {str(e)}")
 
 @app.on_event("shutdown")
 async def shutdown_event():
