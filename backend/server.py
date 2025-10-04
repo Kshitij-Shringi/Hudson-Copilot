@@ -1324,9 +1324,10 @@ async def create_calendar_event_from_intent(user: User, intent_data: Dict[str, A
             body=google_event
         ).execute()
         
-        # Format confirmation message (convert to IST for display)
-        ist_time = event_datetime + timedelta(hours=5, minutes=30)
-        formatted_time = ist_time.strftime('%A, %B %d at %H:%M IST')
+        # Format confirmation message (convert to user's timezone for display)
+        local_time = convert_utc_to_user_timezone(event_datetime, user.timezone)
+        tz_abbr = get_timezone_abbreviation(user.timezone)
+        formatted_time = local_time.strftime(f'%A, %B %d at %H:%M {tz_abbr}')
         await send_telegram_message(
             user.telegram_id, 
             f"✅ Created '{event_title}' on {formatted_time}"
