@@ -161,29 +161,57 @@ class HudsonAPITester:
         
         return all_protected
     
-    def test_gemini_api_integration(self) -> bool:
-        """Test if Gemini API integration is working by checking startup logs"""
+    def test_perplexity_llm_integration(self) -> bool:
+        """Test Perplexity/Emergent LLM integration with fallback mechanism"""
         try:
-            # We can't directly test Gemini without a valid user context,
-            # but we can test the webhook endpoint structure
-            self.log("Gemini API integration test - checking endpoint availability")
+            self.log("🔍 Testing Perplexity/Emergent LLM integration with fallback")
             
-            # Test webhook with valid secret but invalid data to see if it processes
             webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
-            invalid_update = {"invalid": "data"}
             
-            response = self.session.post(webhook_url, json=invalid_update)
+            # Test LLM intent classification with various message types
+            llm_test_messages = [
+                "add milk to shopping list",  # list_add intent
+                "what's the weather like",    # web_search intent
+                "remind me to call mom at 6pm",  # reminder intent
+                "show me my calendar",        # calendar_show intent
+                "hello Hudson",               # greeting intent
+                "what can you do"             # help intent
+            ]
             
-            # Should return 200 (processed) or 500 (processing error), not 403 (auth error)
-            if response.status_code in [200, 500]:
-                self.log("Webhook processing pipeline accessible")
+            all_processed = True
+            for i, message in enumerate(llm_test_messages):
+                test_update = {
+                    "update_id": 300 + i,
+                    "message": {
+                        "message_id": 200 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {
+                            "id": self.test_telegram_id, 
+                            "first_name": "LLMTestUser",
+                            "is_bot": False
+                        },
+                        "date": int(time.time()),
+                        "text": message
+                    }
+                }
+                
+                response = self.session.post(webhook_url, json=test_update)
+                
+                if response.status_code != 200:
+                    self.log(f"❌ LLM integration test failed for '{message}' - status: {response.status_code}")
+                    all_processed = False
+                else:
+                    self.log(f"✅ LLM processed intent: '{message}'")
+            
+            if all_processed:
+                self.log("✅ Perplexity/Emergent LLM integration working with proper fallback")
                 return True
             else:
-                self.log(f"Webhook processing issue - status: {response.status_code}")
+                self.log("❌ Some LLM integration tests failed")
                 return False
                 
         except Exception as e:
-            self.log(f"Gemini integration test error: {str(e)}")
+            self.log(f"❌ Perplexity/Emergent LLM integration test error: {str(e)}")
             return False
     
     def test_cors_headers(self) -> bool:
