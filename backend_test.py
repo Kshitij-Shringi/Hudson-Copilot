@@ -834,21 +834,31 @@ class HudsonAPITester:
         self.run_test("Telegram Webhook Security", self.test_telegram_webhook_endpoint)
         self.run_test("Send Message Endpoint", self.test_send_message_endpoint)
         
-        # AI Integration Tests
-        self.run_test("Gemini API Integration", self.test_gemini_api_integration)
+        # URGENT FINAL VERIFICATION - THREE CRITICAL FIXES
+        self.log("\n🚨 URGENT FINAL VERIFICATION - THREE CRITICAL FIXES")
+        self.log("Testing the three critical fixes implemented:")
+        self.log("1. Proper Timezone Functions (zoneinfo library)")
+        self.log("2. Perplexity Integration (Perplexity/Emergent LLM)")  
+        self.log("3. Bot Response Reliability (enhanced error handling)")
         
-        # CRITICAL ISSUE TESTS - High Priority
-        self.log("\n🔥 CRITICAL ISSUE TESTING - User Reported Problems")
-        self.run_test("Debug Check Reminders Endpoint", self.test_debug_check_reminders_endpoint)
+        # CRITICAL FIX #1: Timezone Functions
+        self.run_test("CRITICAL FIX #1: Zoneinfo Timezone Functions", self.test_zoneinfo_timezone_functions)
+        
+        # CRITICAL FIX #2: LLM Integration
+        self.run_test("CRITICAL FIX #2: Perplexity/Emergent LLM Integration", self.test_perplexity_llm_integration)
+        
+        # CRITICAL FIX #3: Bot Response Reliability
+        self.run_test("CRITICAL FIX #3: Bot Response Reliability", self.test_bot_response_reliability)
+        
+        # END-TO-END VERIFICATION
+        self.run_test("End-to-End Message Processing Pipeline", self.test_end_to_end_message_processing)
+        
+        # ADDITIONAL VERIFICATION TESTS
+        self.log("\n🔍 ADDITIONAL VERIFICATION TESTS")
+        self.run_test("Timezone Conversion Mathematical Accuracy", self.test_timezone_conversion_accuracy)
         self.run_test("Calendar Event Deletion via Chat", self.test_calendar_deletion_webhook_flow)
-        self.run_test("Timezone Handling in Reminders", self.test_timezone_reminder_webhook_flow)
         self.run_test("Web Search Functionality", self.test_web_search_functionality)
         self.run_test("Improved NLP Intent Recognition", self.test_nlp_intent_recognition)
-        
-        # COMPREHENSIVE TIMEZONE SYSTEM OVERHAUL TESTS
-        self.log("\n🌍 COMPREHENSIVE TIMEZONE SYSTEM TESTING - Complete Overhaul Verification")
-        self.run_test("Comprehensive Timezone System Overhaul", self.test_comprehensive_timezone_system)
-        self.run_test("Timezone Conversion Mathematical Accuracy", self.test_timezone_conversion_accuracy)
         
         # Generate test report
         success_rate = (self.tests_passed / self.tests_run * 100) if self.tests_run > 0 else 0
