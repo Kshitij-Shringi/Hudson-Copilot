@@ -39,9 +39,12 @@ db = client[os.environ['DB_NAME']]
 # Initialize Telegram Bot
 bot = Bot(token=os.environ['TELEGRAM_TOKEN'])
 
-# Initialize Gemini API
-genai.configure(api_key=os.environ['GEMINI_API_KEY'])
-gemini_model = genai.GenerativeModel('gemini-1.5-flash')
+# Initialize Perplexity API (OpenAI-compatible)
+from openai import AsyncOpenAI
+perplexity_client = AsyncOpenAI(
+    api_key=os.environ['PERPLEXITY_API_KEY'],
+    base_url="https://api.perplexity.ai",
+)
 
 # Create the main app
 app = FastAPI(title="Hudson - Executive Copilot API", version="1.0.0")
