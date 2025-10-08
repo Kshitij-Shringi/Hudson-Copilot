@@ -565,6 +565,122 @@ class HudsonAPITester:
             self.log(f"Web search functionality test error: {str(e)}")
             return False
     
+    
+    def test_bot_response_reliability(self) -> bool:
+        """Test enhanced error handling to prevent bot unresponsiveness (CRITICAL FIX #3)"""
+        try:
+            self.log("🔍 CRITICAL FIX #3: Testing bot response reliability and error handling")
+            
+            webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
+            
+            # Test various error scenarios that should NOT break bot responsiveness
+            error_scenario_tests = [
+                ("", "Empty message handling"),
+                ("🤖💥🔥", "Special characters and emojis"),
+                ("a" * 1000, "Very long message handling"),
+                ("invalid json {{{", "Malformed input handling"),
+                ("remind me to do something at invalid time", "Invalid time parsing"),
+                ("delete nonexistent calendar event", "Nonexistent resource handling"),
+                ("add to list", "Incomplete command handling"),
+                ("what's my password for xyz", "Sensitive information request")
+            ]
+            
+            all_responses_received = True
+            for i, (message, scenario) in enumerate(error_scenario_tests):
+                self.log(f"🔍 Testing error scenario: {scenario}")
+                
+                test_update = {
+                    "update_id": 500 + i,
+                    "message": {
+                        "message_id": 400 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {
+                            "id": self.test_telegram_id, 
+                            "first_name": "ErrorTestUser",
+                            "is_bot": False
+                        },
+                        "date": int(time.time()),
+                        "text": message
+                    }
+                }
+                
+                response = self.session.post(webhook_url, json=test_update)
+                
+                # Bot should ALWAYS respond with 200, even for error scenarios
+                if response.status_code != 200:
+                    self.log(f"❌ Bot failed to respond to error scenario '{scenario}' - status: {response.status_code}")
+                    all_responses_received = False
+                else:
+                    self.log(f"✅ Bot responded gracefully to: {scenario}")
+            
+            # Test rapid message handling (stress test)
+            self.log("🔍 Testing rapid message handling (stress test)")
+            
+            rapid_messages = [
+                "hello",
+                "add milk",
+                "show list", 
+                "what time",
+                "help me"
+            ]
+            
+            for i, message in enumerate(rapid_messages):
+                test_update = {
+                    "update_id": 600 + i,
+                    "message": {
+                        "message_id": 500 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {
+                            "id": self.test_telegram_id, 
+                            "first_name": "StressTestUser",
+                            "is_bot": False
+                        },
+                        "date": int(time.time()),
+                        "text": message
+                    }
+                }
+                
+                response = self.session.post(webhook_url, json=test_update)
+                
+                if response.status_code != 200:
+                    self.log(f"❌ Bot failed rapid message test for '{message}' - status: {response.status_code}")
+                    all_responses_received = False
+                else:
+                    self.log(f"✅ Bot handled rapid message: '{message}'")
+                
+                # Small delay to avoid overwhelming
+                time.sleep(0.1)
+            
+            # Test fallback response mechanisms
+            self.log("🔍 Testing fallback response mechanisms")
+            
+            # Test with malformed webhook data
+            malformed_tests = [
+                {"update_id": 700, "invalid_structure": True},
+                {"update_id": 701, "message": {"invalid": "message_structure"}},
+                {"update_id": 702, "message": {"chat": {"id": "invalid_id"}, "text": "test"}}
+            ]
+            
+            for i, malformed_data in enumerate(malformed_tests):
+                response = self.session.post(webhook_url, json=malformed_data)
+                
+                # Should handle gracefully (200) or return proper error (400/422)
+                if response.status_code not in [200, 400, 422]:
+                    self.log(f"❌ Bot failed to handle malformed data properly - status: {response.status_code}")
+                    all_responses_received = False
+                else:
+                    self.log(f"✅ Bot handled malformed data gracefully (status: {response.status_code})")
+            
+            if all_responses_received:
+                self.log("✅ CRITICAL FIX #3: Bot response reliability and error handling working correctly")
+                return True
+            else:
+                self.log("❌ CRITICAL FIX #3: Bot response reliability issues detected")
+                return False
+                
+        except Exception as e:
+            self.log(f"❌ CRITICAL FIX #3: Bot response reliability test error: {str(e)}")
+            return False
     def test_nlp_intent_recognition(self) -> bool:
         """Test improved NLP intent recognition through webhook"""
         try:
