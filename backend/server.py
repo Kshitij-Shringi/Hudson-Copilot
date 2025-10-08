@@ -31,6 +31,10 @@ from urllib.parse import urlencode
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
+# Ensure critical environment variables are available
+if not os.environ.get('WEBHOOK_SECRET'):
+    os.environ['WEBHOOK_SECRET'] = 'hudson_secure_webhook_2024'
+
 # MongoDB connection with safe defaults
 mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017/')
 db_name = os.environ.get('DB_NAME', 'hudson_bot_db')
