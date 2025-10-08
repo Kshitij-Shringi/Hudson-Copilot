@@ -158,35 +158,92 @@ def generate_login_code() -> str:
     return str(random.randint(100000, 999999))
 
 def convert_utc_to_user_timezone(utc_datetime: datetime, user_timezone: str) -> datetime:
-    """Convert UTC datetime to user's timezone"""
-    if user_timezone == "UTC":
-        return utc_datetime
-    elif user_timezone == "IST" or user_timezone == "Asia/Kolkata":
-        return utc_datetime + timedelta(hours=5, minutes=30)
-    elif user_timezone == "PST" or user_timezone == "America/Los_Angeles":
-        return utc_datetime - timedelta(hours=8)
-    elif user_timezone == "EST" or user_timezone == "America/New_York":
-        return utc_datetime - timedelta(hours=5)
-    elif user_timezone == "GMT" or user_timezone == "Europe/London":
-        return utc_datetime
-    else:
-        # Default to IST for unknown timezones
-        return utc_datetime + timedelta(hours=5, minutes=30)
+    """Convert UTC datetime to user's timezone using zoneinfo"""
+    from zoneinfo import ZoneInfo
+    
+    try:
+        # Ensure UTC datetime is timezone-aware
+        if utc_datetime.tzinfo is None:
+            utc_datetime = utc_datetime.replace(tzinfo=ZoneInfo('UTC'))
+        
+        # Handle common timezone formats
+        timezone_map = {
+            "IST": "Asia/Kolkata",
+            "PST": "America/Los_Angeles", 
+            "EST": "America/New_York",
+            "GMT": "Europe/London",
+            "UTC": "UTC"
+        }
+        
+        # Map timezone name to IANA format if needed
+        tz_name = timezone_map.get(user_timezone, user_timezone)
+        
+        # Convert to user timezone
+        user_tz = ZoneInfo(tz_name)
+        return utc_datetime.astimezone(user_tz)
+        
+    except Exception as e:
+        logger.error(f"Timezone conversion error: {e}, using IST as fallback")
+        # Fallback to IST if timezone conversion fails
+        ist_tz = ZoneInfo("Asia/Kolkata")
+        if utc_datetime.tzinfo is None:
+            utc_datetime = utc_datetime.replace(tzinfo=ZoneInfo('UTC'))
+        return utc_datetime.astimezone(ist_tz)
+
+def convert_user_timezone_to_utc(local_datetime: datetime, user_timezone: str) -> datetime:
+    """Convert user's timezone datetime to UTC"""
+    from zoneinfo import ZoneInfo
+    
+    try:
+        # Handle common timezone formats
+        timezone_map = {
+            "IST": "Asia/Kolkata",
+            "PST": "America/Los_Angeles", 
+            "EST": "America/New_York",
+            "GMT": "Europe/London",
+            "UTC": "UTC"
+        }
+        
+        # Map timezone name to IANA format if needed
+        tz_name = timezone_map.get(user_timezone, user_timezone)
+        user_tz = ZoneInfo(tz_name)
+        
+        # Make local datetime timezone-aware if it isn't
+        if local_datetime.tzinfo is None:
+            local_datetime = local_datetime.replace(tzinfo=user_tz)
+        
+        # Convert to UTC
+        return local_datetime.astimezone(ZoneInfo('UTC'))
+        
+    except Exception as e:
+        logger.error(f"Timezone conversion error: {e}, using IST as fallback")
+        # Fallback assuming IST
+        ist_tz = ZoneInfo("Asia/Kolkata")
+        if local_datetime.tzinfo is None:
+            local_datetime = local_datetime.replace(tzinfo=ist_tz)
+        return local_datetime.astimezone(ZoneInfo('UTC'))
 
 def get_timezone_abbreviation(user_timezone: str) -> str:
     """Get timezone abbreviation for display"""
-    if user_timezone == "UTC":
-        return "UTC"
-    elif user_timezone == "IST" or user_timezone == "Asia/Kolkata":
+    from zoneinfo import ZoneInfo
+    
+    try:
+        timezone_map = {
+            "IST": "IST",
+            "Asia/Kolkata": "IST",
+            "PST": "PST",
+            "America/Los_Angeles": "PST", 
+            "EST": "EST",
+            "America/New_York": "EST",
+            "GMT": "GMT",
+            "Europe/London": "GMT",
+            "UTC": "UTC"
+        }
+        
+        return timezone_map.get(user_timezone, "IST")  # Default to IST
+        
+    except Exception:
         return "IST"
-    elif user_timezone == "PST" or user_timezone == "America/Los_Angeles":
-        return "PST"
-    elif user_timezone == "EST" or user_timezone == "America/New_York":
-        return "EST"
-    elif user_timezone == "GMT" or user_timezone == "Europe/London":
-        return "GMT"
-    else:
-        return "IST"  # Default
 
 def create_jwt_token(user_id: str) -> str:
     """Create JWT token for user"""
