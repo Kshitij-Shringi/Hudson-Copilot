@@ -355,10 +355,13 @@ Respond ONLY with valid JSON:
   "action": "brief description"
 }}"""
     
-    # Try Perplexity first
+    # Try Perplexity or Emergent LLM
     try:
+        # Choose model based on available API
+        model = "llama-3.1-sonar-small-128k-online" if use_perplexity else "gpt-4o-mini"
+        
         response = await perplexity_client.chat.completions.create(
-            model="llama-3.1-sonar-small-128k-online",
+            model=model,
             messages=[
                 {"role": "system", "content": "You are a precise intent classifier. Respond only with valid JSON as specified."},
                 {"role": "user", "content": classification_prompt}
@@ -368,7 +371,8 @@ Respond ONLY with valid JSON:
         )
         
         response_text = response.choices[0].message.content.strip()
-        logger.info("Using Perplexity API successfully")
+        api_name = "Perplexity" if use_perplexity else "Emergent LLM"
+        logger.info(f"Using {api_name} API successfully")
         
         # Parse the classification response
         response_text = response_text.replace('```json', '').replace('```', '').strip()
