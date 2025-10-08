@@ -362,7 +362,12 @@ Respond ONLY with valid JSON:
             try:
                 classification = json.loads(response_text)
                 logger.info(f"LLM Classification: {classification}")
-                return classification
+                # Generate appropriate conversational response based on intent
+                conversational_response, intent_data = await generate_response_from_classification(classification, user_message)
+                return {
+                    "conversational_response": conversational_response,
+                    "intent_data": intent_data
+                }
             except json.JSONDecodeError as je:
                 logger.error(f"JSON decode error from Perplexity: {je}")
         else:
@@ -370,18 +375,6 @@ Respond ONLY with valid JSON:
             
     except Exception as e:
         logger.error(f"Perplexity API error: {str(e)}")
-        
-        # Default classification for errors
-        return {
-            "intent": "general",
-            "confidence": 0.3,
-            "list_name": "General",
-            "items": [],
-            "datetime": None,
-            "description": user_message,
-            "title": user_message,
-            "action": "general query"
-        }
     
     # Fallback to Emergent LLM
     try:
