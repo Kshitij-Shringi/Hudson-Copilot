@@ -39,12 +39,28 @@ db = client[os.environ['DB_NAME']]
 # Initialize Telegram Bot
 bot = Bot(token=os.environ['TELEGRAM_TOKEN'])
 
-# Initialize Perplexity API (OpenAI-compatible)
+# Initialize Perplexity API (OpenAI-compatible) with fallback to Emergent LLM
 from openai import AsyncOpenAI
-perplexity_client = AsyncOpenAI(
-    api_key=os.environ['PERPLEXITY_API_KEY'],
-    base_url="https://api.perplexity.ai",
-)
+
+# Try to use Perplexity API first, fallback to Emergent LLM
+perplexity_api_key = os.environ.get('PERPLEXITY_API_KEY')
+emergent_llm_key = os.environ.get('EMERGENT_LLM_KEY', 'sk-emergent-2B750F565B83aD5Fa4')
+
+if perplexity_api_key:
+    perplexity_client = AsyncOpenAI(
+        api_key=perplexity_api_key,
+        base_url="https://api.perplexity.ai",
+    )
+    use_perplexity = True
+    logger.info("Configured with Perplexity API key")
+else:
+    # Use Emergent LLM as the primary client
+    perplexity_client = AsyncOpenAI(
+        api_key=emergent_llm_key,
+        base_url="https://api.openai.com/v1",
+    )
+    use_perplexity = False
+    logger.info("Configured with Emergent LLM key (no Perplexity key found)")
 
 # Create the main app
 app = FastAPI(title="Hudson - Executive Copilot API", version="1.0.0")
