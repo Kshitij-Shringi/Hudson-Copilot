@@ -368,7 +368,7 @@ Respond ONLY with valid JSON:
     # Try Perplexity or Emergent LLM
     try:
         # Choose model based on available API
-        model = "llama-3.1-sonar-small-128k-chat" if use_perplexity else "gpt-4o-mini"
+        model = "sonar" if use_perplexity else "gpt-4o-mini"
         
         response = await perplexity_client.chat.completions.create(
             model=model,
@@ -2532,7 +2532,7 @@ async def startup_event():
     # Test LLM APIs
     try:
         # Choose model based on available API
-        model = "llama-3.1-sonar-small-128k-chat" if use_perplexity else "gpt-4o-mini"
+        model = "sonar" if use_perplexity else "gpt-4o-mini"
         
         test_response = await perplexity_client.chat.completions.create(
             model=model,
