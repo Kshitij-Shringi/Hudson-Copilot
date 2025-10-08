@@ -394,7 +394,8 @@ Respond ONLY with valid JSON:
             logger.error(f"Invalid response format from Perplexity: {response_text[:100]}...")
             
     except Exception as e:
-        logger.error(f"Perplexity API error: {str(e)}")
+        api_name = "Perplexity" if use_perplexity else "Primary LLM"
+        logger.error(f"{api_name} API error: {str(e)}")
     
     # Fallback to Emergent LLM
     try:
