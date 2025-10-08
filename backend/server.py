@@ -58,7 +58,7 @@ if perplexity_api_key:
         base_url="https://api.perplexity.ai",
     )
     use_perplexity = True
-    logger.info("Configured with Perplexity API key")
+    print("INFO: Configured with Perplexity API key")
 else:
     # Use Emergent LLM as the primary client
     perplexity_client = AsyncOpenAI(
@@ -66,7 +66,7 @@ else:
         base_url="https://api.openai.com/v1",
     )
     use_perplexity = False
-    logger.info("Configured with Emergent LLM key (no Perplexity key found)")
+    print("INFO: Configured with Emergent LLM key (no Perplexity key found)")
 
 # Create the main app
 app = FastAPI(title="Hudson - Executive Copilot API", version="1.0.0")
