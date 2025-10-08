@@ -286,7 +286,7 @@ def escape_markdown_v2(text: str) -> str:
 # ==============================================================================
 
 async def process_with_llm(user_message: str, user_context: Dict[str, Any]) -> Dict[str, Any]:
-    """Process user message with LLM (Gemini -> Emergent LLM fallback)"""
+    """Process user message with LLM (Perplexity -> Emergent LLM fallback)"""
     
     # Enhanced LLM prompt for better intent classification
     classification_prompt = f"""You are an intelligent intent classifier. Analyze the user's message and classify their intent.
