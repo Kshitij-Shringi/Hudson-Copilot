@@ -40,7 +40,7 @@ db = client[db_name]
 # Initialize Telegram Bot with safe defaults
 telegram_token = os.environ.get('TELEGRAM_TOKEN')
 if not telegram_token:
-    logger.warning("TELEGRAM_TOKEN not found in environment variables")
+    print("WARNING: TELEGRAM_TOKEN not found in environment variables")
     telegram_token = "dummy_token"  # Will fail gracefully during startup test
 
 bot = Bot(token=telegram_token)
