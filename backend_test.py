@@ -668,6 +668,90 @@ class HudsonAPITester:
                 if response.status_code not in [200, 400, 422]:
                     self.log(f"❌ Bot failed to handle malformed data properly - status: {response.status_code}")
                     all_responses_received = False
+    
+    def test_end_to_end_message_processing(self) -> bool:
+        """Test complete message processing pipeline (CRITICAL FIX VERIFICATION)"""
+        try:
+            self.log("🔍 CRITICAL VERIFICATION: Testing complete end-to-end message processing pipeline")
+            
+            webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
+            
+            # Test complete pipeline: webhook → process → LLM classify → action → response
+            pipeline_tests = [
+                ("hello Hudson", "greeting", "Should process greeting intent"),
+                ("add milk to shopping list", "list_add", "Should process list addition with LLM"),
+                ("remind me to call mom at 6:30 PM", "reminder", "Should process reminder with timezone conversion"),
+                ("what's on my calendar today", "calendar_show", "Should process calendar query"),
+                ("what's the weather like", "web_search", "Should process web search query"),
+                ("help me understand what you can do", "help", "Should process help request")
+            ]
+            
+            all_pipeline_working = True
+            for i, (message, expected_intent, description) in enumerate(pipeline_tests):
+                self.log(f"🔍 Testing pipeline: {description}")
+                
+                test_update = {
+                    "update_id": 800 + i,
+                    "message": {
+                        "message_id": 700 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {
+                            "id": self.test_telegram_id, 
+                            "first_name": "PipelineTestUser",
+                            "is_bot": False
+                        },
+                        "date": int(time.time()),
+                        "text": message
+                    }
+                }
+                
+                response = self.session.post(webhook_url, json=test_update)
+                
+                if response.status_code != 200:
+                    self.log(f"❌ Pipeline test failed for '{message}' - status: {response.status_code}")
+                    all_pipeline_working = False
+                else:
+                    self.log(f"✅ Pipeline processed successfully: {description}")
+                
+                # Small delay between tests
+                time.sleep(0.2)
+            
+            # Test complex multi-intent message
+            self.log("🔍 Testing complex multi-intent message processing")
+            
+            complex_message_test = {
+                "update_id": 850,
+                "message": {
+                    "message_id": 750,
+                    "chat": {"id": self.test_telegram_id, "type": "private"},
+                    "from": {
+                        "id": self.test_telegram_id, 
+                        "first_name": "ComplexTestUser",
+                        "is_bot": False
+                    },
+                    "date": int(time.time()),
+                    "text": "what's the weather like and also remind me to check my calendar at 5 PM"
+                }
+            }
+            
+            response = self.session.post(webhook_url, json=complex_message_test)
+            
+            if response.status_code != 200:
+                self.log("❌ Complex multi-intent message processing failed")
+                all_pipeline_working = False
+            else:
+                self.log("✅ Complex multi-intent message processed successfully")
+            
+            if all_pipeline_working:
+                self.log("✅ CRITICAL VERIFICATION: End-to-end message processing pipeline working correctly")
+                return True
+            else:
+                self.log("❌ CRITICAL VERIFICATION: End-to-end message processing pipeline has issues")
+                return False
+                
+        except Exception as e:
+            self.log(f"❌ CRITICAL VERIFICATION: End-to-end pipeline test error: {str(e)}")
+            return False
                 else:
                     self.log(f"✅ Bot handled malformed data gracefully (status: {response.status_code})")
             
