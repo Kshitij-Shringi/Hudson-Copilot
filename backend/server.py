@@ -16,7 +16,7 @@ import random
 import re
 from telegram import Bot, Update
 from telegram.constants import ParseMode
-import google.generativeai as genai
+# Removed Gemini import - now using Perplexity
 import jwt
 import hashlib
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
