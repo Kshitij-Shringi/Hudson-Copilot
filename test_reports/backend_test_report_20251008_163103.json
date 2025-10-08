@@ -1,0 +1,12 @@
+{
+  "timestamp": "2025-10-08T16:31:03.099665",
+  "total_tests": 15,
+  "passed_tests": 13,
+  "failed_tests": 2,
+  "success_rate": 86.67,
+  "failed_test_details": [
+    "CORS Configuration",
+    "CRITICAL FIX #3: Bot Response Reliability"
+  ],
+  "base_url": "https://hudson-assistant-1.preview.emergentagent.com"
+}
