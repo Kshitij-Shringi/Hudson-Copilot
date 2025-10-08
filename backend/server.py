@@ -1862,34 +1862,12 @@ async def check_and_send_due_reminders():
     except Exception as e:
         logger.error(f"Error checking due reminders: {str(e)}")
 
-def parse_natural_datetime(text: str, user_timezone: str = "UTC") -> datetime:
+def parse_natural_datetime(text: str, user_timezone: str = "IST") -> datetime:
     """Parse natural language datetime expressions using user's actual timezone"""
     try:
-        import pytz
-        
-        # Get current time in user's timezone
+        # Get current time in UTC and user's timezone
         current_utc = datetime.now(timezone.utc)
-        
-        # Convert to user's timezone
-        if user_timezone == "UTC":
-            current_local = current_utc
-            timezone_offset = timedelta(0)
-        elif user_timezone == "IST" or user_timezone == "Asia/Kolkata":
-            current_local = current_utc + timedelta(hours=5, minutes=30)
-            timezone_offset = timedelta(hours=5, minutes=30)
-        elif user_timezone == "PST" or user_timezone == "America/Los_Angeles":
-            current_local = current_utc - timedelta(hours=8)
-            timezone_offset = timedelta(hours=-8)
-        elif user_timezone == "EST" or user_timezone == "America/New_York":
-            current_local = current_utc - timedelta(hours=5)
-            timezone_offset = timedelta(hours=-5)
-        elif user_timezone == "GMT" or user_timezone == "Europe/London":
-            current_local = current_utc
-            timezone_offset = timedelta(0)
-        else:
-            # Default to IST for unknown timezones
-            current_local = current_utc + timedelta(hours=5, minutes=30)
-            timezone_offset = timedelta(hours=5, minutes=30)
+        current_local = convert_utc_to_user_timezone(current_utc, user_timezone)
             
         text_lower = text.lower()
         
