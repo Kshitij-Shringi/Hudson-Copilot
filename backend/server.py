@@ -682,8 +682,34 @@ Try asking me to set a reminder, create an event, or manage your to-dos!"""
             await send_telegram_message(telegram_id, llm_response["conversational_response"])
         
     except Exception as e:
-        logger.error(f"Error handling message: {str(e)}")
-        await send_telegram_message(telegram_id, "I encountered an error processing your message. Please try again.")
+        logger.error(f"Critical error handling message from {telegram_id}: {str(e)}", exc_info=True)
+        
+        # ENSURE BOT ALWAYS RESPONDS - Never let the user hang without a response
+        try:
+            # Generate helpful fallback response based on message content
+            fallback_responses = [
+                "I apologize, but I'm experiencing some technical difficulties. Please try rephrasing your message.",
+                "I'm having trouble processing that right now, but I'm still here to help! Please try again.",
+                "Something went wrong on my end. Could you please try your request again?",
+                "I encountered an issue, but I'm working to resolve it. Please rephrase and try again."
+            ]
+            
+            # Try to send a response
+            import random
+            response = random.choice(fallback_responses)
+            await send_telegram_message(telegram_id, response)
+            logger.info(f"Sent fallback response to {telegram_id}")
+            
+        except Exception as fallback_error:
+            logger.critical(f"CRITICAL: Failed to send fallback response to {telegram_id}: {fallback_error}")
+            
+            # Last resort - try most basic response
+            try:
+                await send_telegram_message(telegram_id, "Error occurred. Please try again.")
+            except Exception as final_error:
+                logger.critical(f"CRITICAL: Complete failure responding to {telegram_id}: {final_error}")
+                # At this point, log to external monitoring system if available
+                pass
 
 async def handle_login_command(user: User):
     """Generate and send login code"""
