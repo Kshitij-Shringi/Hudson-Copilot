@@ -1985,7 +1985,7 @@ def parse_natural_datetime(text: str, user_timezone: str = "IST") -> datetime:
                     target_time_local += timedelta(days=1)
                 
                 # Convert user's timezone back to UTC for storage
-                target_time_utc = target_time_local - timezone_offset
+                target_time_utc = convert_user_timezone_to_utc(target_time_local, user_timezone)
                 return target_time_utc
         
         # Handle "in X minutes/hours"
