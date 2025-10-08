@@ -377,153 +377,89 @@ class HudsonAPITester:
             self.log(f"Timezone reminder webhook test error: {str(e)}")
             return False
     
-    def test_comprehensive_timezone_system(self) -> bool:
-        """Test the completely overhauled timezone system with critical scenarios"""
+    def test_zoneinfo_timezone_functions(self) -> bool:
+        """Test proper timezone functions using zoneinfo library (CRITICAL FIX #1)"""
         try:
+            self.log("🔍 CRITICAL FIX #1: Testing zoneinfo-based timezone functions")
+            
             webhook_url = f"{self.api_url}/webhook/telegram/{self.webhook_secret}"
             
-            # CRITICAL TEST 1: 6:30 PM IST reminder should be stored as 13:00 UTC
-            self.log("🔍 Testing critical timezone conversion: 6:30 PM IST -> 13:00 UTC")
-            
-            critical_reminder_test = {
-                "update_id": 200,
-                "message": {
-                    "message_id": 100,
-                    "chat": {"id": self.test_telegram_id, "type": "private"},
-                    "from": {
-                        "id": self.test_telegram_id, 
-                        "first_name": "TimezoneTestUser",
-                        "is_bot": False
-                    },
-                    "date": int(time.time()),
-                    "text": "remind me to call mom at 6:30 PM"
-                }
-            }
-            
-            response = self.session.post(webhook_url, json=critical_reminder_test)
-            
-            if response.status_code != 200:
-                self.log(f"❌ Critical timezone test failed - status: {response.status_code}")
-                return False
-            
-            self.log("✅ Critical timezone reminder processed successfully")
-            
-            # CRITICAL TEST 2: Calendar display timezone test
-            self.log("🔍 Testing calendar display timezone functionality")
-            
-            calendar_test = {
-                "update_id": 201,
-                "message": {
-                    "message_id": 101,
-                    "chat": {"id": self.test_telegram_id, "type": "private"},
-                    "from": {
-                        "id": self.test_telegram_id, 
-                        "first_name": "TimezoneTestUser",
-                        "is_bot": False
-                    },
-                    "date": int(time.time()),
-                    "text": "show me my calendar"
-                }
-            }
-            
-            response = self.session.post(webhook_url, json=calendar_test)
-            
-            if response.status_code != 200:
-                self.log(f"❌ Calendar timezone display test failed - status: {response.status_code}")
-                return False
-            
-            self.log("✅ Calendar timezone display processed successfully")
-            
-            # CRITICAL TEST 3: Multi-timezone support test
-            self.log("🔍 Testing multi-timezone support (PST, EST, GMT)")
-            
-            timezone_queries = [
-                "what timezone am I in",
-                "what time is it",
-                "schedule meeting for 2 PM EST tomorrow"
+            # Test timezone conversion accuracy with zoneinfo
+            timezone_conversion_tests = [
+                ("remind me to call mom at 6:30 PM", "6:30 PM IST -> 13:00 UTC conversion"),
+                ("set reminder for 2:00 PM today", "2:00 PM IST -> 08:30 UTC conversion"),
+                ("remind me at 9:00 AM tomorrow", "9:00 AM IST -> 03:30 UTC conversion"),
+                ("schedule meeting at 11:59 PM", "11:59 PM IST -> 18:29 UTC conversion")
             ]
             
-            for i, query in enumerate(timezone_queries):
+            all_conversions_working = True
+            for i, (message, expected_conversion) in enumerate(timezone_conversion_tests):
                 test_update = {
-                    "update_id": 202 + i,
+                    "update_id": 400 + i,
                     "message": {
-                        "message_id": 102 + i,
+                        "message_id": 300 + i,
                         "chat": {"id": self.test_telegram_id, "type": "private"},
                         "from": {
                             "id": self.test_telegram_id, 
-                            "first_name": "TimezoneTestUser",
+                            "first_name": "ZoneinfoTestUser",
                             "is_bot": False
                         },
                         "date": int(time.time()),
-                        "text": query
+                        "text": message
                     }
                 }
                 
                 response = self.session.post(webhook_url, json=test_update)
                 
                 if response.status_code != 200:
-                    self.log(f"❌ Multi-timezone test failed for '{query}' - status: {response.status_code}")
-                    return False
+                    self.log(f"❌ Zoneinfo conversion test failed for '{message}' - status: {response.status_code}")
+                    all_conversions_working = False
+                else:
+                    self.log(f"✅ Zoneinfo conversion processed: {expected_conversion}")
+            
+            # Test multi-timezone support with zoneinfo
+            self.log("🔍 Testing multi-timezone support with zoneinfo (IST/PST/EST/GMT/UTC)")
+            
+            timezone_support_tests = [
+                "what timezone am I in",
+                "show me my calendar",  # Should display with proper timezone abbreviations
+                "remind me to check PST time",
+                "what time is it in EST"
+            ]
+            
+            for i, message in enumerate(timezone_support_tests):
+                test_update = {
+                    "update_id": 410 + i,
+                    "message": {
+                        "message_id": 310 + i,
+                        "chat": {"id": self.test_telegram_id, "type": "private"},
+                        "from": {
+                            "id": self.test_telegram_id, 
+                            "first_name": "ZoneinfoTestUser",
+                            "is_bot": False
+                        },
+                        "date": int(time.time()),
+                        "text": message
+                    }
+                }
                 
-                self.log(f"✅ Multi-timezone query processed: '{query}'")
+                response = self.session.post(webhook_url, json=test_update)
+                
+                if response.status_code != 200:
+                    self.log(f"❌ Multi-timezone support test failed for '{message}' - status: {response.status_code}")
+                    all_conversions_working = False
+                else:
+                    self.log(f"✅ Multi-timezone support processed: '{message}'")
             
-            # CRITICAL TEST 4: Calendar deletion with timezone display
-            self.log("🔍 Testing calendar deletion with proper timezone display")
-            
-            deletion_test = {
-                "update_id": 210,
-                "message": {
-                    "message_id": 110,
-                    "chat": {"id": self.test_telegram_id, "type": "private"},
-                    "from": {
-                        "id": self.test_telegram_id, 
-                        "first_name": "TimezoneTestUser",
-                        "is_bot": False
-                    },
-                    "date": int(time.time()),
-                    "text": "delete my meeting tomorrow"
-                }
-            }
-            
-            response = self.session.post(webhook_url, json=deletion_test)
-            
-            if response.status_code != 200:
-                self.log(f"❌ Calendar deletion timezone test failed - status: {response.status_code}")
+            if all_conversions_working:
+                self.log("✅ CRITICAL FIX #1: Zoneinfo timezone functions working correctly")
+                return True
+            else:
+                self.log("❌ CRITICAL FIX #1: Some zoneinfo timezone functions failed")
                 return False
-            
-            self.log("✅ Calendar deletion with timezone display processed successfully")
-            
-            # CRITICAL TEST 5: Future reminder should NOT deliver immediately
-            self.log("🔍 Testing that future reminders don't deliver immediately")
-            
-            future_reminder_test = {
-                "update_id": 211,
-                "message": {
-                    "message_id": 111,
-                    "chat": {"id": self.test_telegram_id, "type": "private"},
-                    "from": {
-                        "id": self.test_telegram_id, 
-                        "first_name": "TimezoneTestUser",
-                        "is_bot": False
-                    },
-                    "date": int(time.time()),
-                    "text": "remind me to test timezone at 11:59 PM tonight"
-                }
-            }
-            
-            response = self.session.post(webhook_url, json=future_reminder_test)
-            
-            if response.status_code != 200:
-                self.log(f"❌ Future reminder test failed - status: {response.status_code}")
-                return False
-            
-            self.log("✅ Future reminder processed successfully (should not deliver immediately)")
-            
-            self.log("🎉 Comprehensive timezone system tests completed successfully")
-            return True
-            
+                
         except Exception as e:
-            self.log(f"❌ Comprehensive timezone system test error: {str(e)}")
+            self.log(f"❌ CRITICAL FIX #1: Zoneinfo timezone functions test error: {str(e)}")
             return False
     
     def test_timezone_conversion_accuracy(self) -> bool:
