@@ -765,19 +765,6 @@ class HudsonAPITester:
         except Exception as e:
             self.log(f"❌ CRITICAL VERIFICATION: End-to-end pipeline test error: {str(e)}")
             return False
-                else:
-                    self.log(f"✅ Bot handled malformed data gracefully (status: {response.status_code})")
-            
-            if all_responses_received:
-                self.log("✅ CRITICAL FIX #3: Bot response reliability and error handling working correctly")
-                return True
-            else:
-                self.log("❌ CRITICAL FIX #3: Bot response reliability issues detected")
-                return False
-                
-        except Exception as e:
-            self.log(f"❌ CRITICAL FIX #3: Bot response reliability test error: {str(e)}")
-            return False
     def test_nlp_intent_recognition(self) -> bool:
         """Test improved NLP intent recognition through webhook"""
         try:
