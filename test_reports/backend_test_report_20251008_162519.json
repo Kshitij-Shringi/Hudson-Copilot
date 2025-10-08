@@ -1,0 +1,20 @@
+{
+  "timestamp": "2025-10-08T16:25:19.474413",
+  "total_tests": 15,
+  "passed_tests": 5,
+  "failed_tests": 10,
+  "success_rate": 33.33,
+  "failed_test_details": [
+    "CORS Configuration",
+    "Telegram Webhook Security",
+    "CRITICAL FIX #1: Zoneinfo Timezone Functions",
+    "CRITICAL FIX #2: Perplexity/Emergent LLM Integration",
+    "CRITICAL FIX #3: Bot Response Reliability",
+    "End-to-End Message Processing Pipeline",
+    "Timezone Conversion Mathematical Accuracy",
+    "Calendar Event Deletion via Chat",
+    "Web Search Functionality",
+    "Improved NLP Intent Recognition"
+  ],
+  "base_url": "https://hudson-assistant-1.preview.emergentagent.com"
+}
