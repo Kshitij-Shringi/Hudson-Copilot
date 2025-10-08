@@ -668,6 +668,19 @@ class HudsonAPITester:
                 if response.status_code not in [200, 400, 422]:
                     self.log(f"❌ Bot failed to handle malformed data properly - status: {response.status_code}")
                     all_responses_received = False
+                else:
+                    self.log(f"✅ Bot handled malformed data gracefully (status: {response.status_code})")
+            
+            if all_responses_received:
+                self.log("✅ CRITICAL FIX #3: Bot response reliability and error handling working correctly")
+                return True
+            else:
+                self.log("❌ CRITICAL FIX #3: Bot response reliability issues detected")
+                return False
+                
+        except Exception as e:
+            self.log(f"❌ CRITICAL FIX #3: Bot response reliability test error: {str(e)}")
+            return False
     
     def test_end_to_end_message_processing(self) -> bool:
         """Test complete message processing pipeline (CRITICAL FIX VERIFICATION)"""
