@@ -2235,8 +2235,20 @@ async def telegram_webhook(secret: str, request: Request):
                 message_type = "voice"
                 message_text = "[Voice message received]"
             
-            # Process message in background
-            asyncio.create_task(handle_telegram_message(telegram_id, message_text, message_type))
+            # Process message in background with exception handling
+            async def process_message_with_logging():
+                try:
+                    logger.info(f"Processing message from {telegram_id}: {message_text[:50]}...")
+                    await handle_telegram_message(telegram_id, message_text, message_type)
+                except Exception as e:
+                    logger.error(f"CRITICAL: Message processing failed for {telegram_id}: {str(e)}", exc_info=True)
+                    # Send error response to user
+                    try:
+                        await send_telegram_message(telegram_id, "Sorry, I encountered an error. Please try again.")
+                    except Exception as send_error:
+                        logger.error(f"Failed to send error message: {send_error}")
+            
+            asyncio.create_task(process_message_with_logging())
         
         return {"status": "ok"}
         
