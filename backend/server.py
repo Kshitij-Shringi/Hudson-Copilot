@@ -2495,15 +2495,20 @@ async def startup_event():
     
     # Test LLM APIs
     try:
+        # Choose model based on available API
+        model = "llama-3.1-sonar-small-128k-online" if use_perplexity else "gpt-4o-mini"
+        
         test_response = await perplexity_client.chat.completions.create(
-            model="llama-3.1-sonar-small-128k-online",
+            model=model,
             messages=[{"role": "user", "content": "Say 'API connected' and nothing else"}],
             max_tokens=10,
             temperature=0.1
         )
-        logger.info("Perplexity API connected successfully")
+        api_name = "Perplexity" if use_perplexity else "Emergent LLM"
+        logger.info(f"{api_name} API connected successfully")
     except Exception as e:
-        logger.error(f"Perplexity API connection failed: {str(e)}")
+        api_name = "Perplexity" if use_perplexity else "Primary LLM"
+        logger.error(f"{api_name} API connection failed: {str(e)}")
         
         # Test Emergent LLM fallback
         try:
