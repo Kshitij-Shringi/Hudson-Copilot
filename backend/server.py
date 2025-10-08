@@ -339,40 +339,49 @@ Respond ONLY with valid JSON:
   "action": "brief description"
 }}"""
     
-    # Try Gemini first
+    # Try Perplexity first
     try:
-        response = gemini_model.generate_content(classification_prompt)
-        response_text = response.text
-        logger.info("Using Gemini API successfully")
+        response = await perplexity_client.chat.completions.create(
+            model="llama-3.1-sonar-small-128k-online",
+            messages=[
+                {"role": "system", "content": "You are a precise intent classifier. Respond only with valid JSON as specified."},
+                {"role": "user", "content": classification_prompt}
+            ],
+            max_tokens=300,
+            temperature=0.1
+        )
+        
+        response_text = response.choices[0].message.content.strip()
+        logger.info("Using Perplexity API successfully")
         
         # Parse the classification response
         response_text = response_text.replace('```json', '').replace('```', '').strip()
         
-        try:
-            intent_classification = json.loads(response_text)
-            # Generate appropriate conversational response based on intent
-            conversational_response, intent_data = await generate_response_from_classification(intent_classification, user_message)
-        except json.JSONDecodeError:
-            logger.error(f"Failed to parse classification JSON: {response_text}")
-            conversational_response = "I understand you're trying to tell me something, but I'm having trouble processing it right now."
-            intent_data = {
-                "confidence": 0.3,
-                "primary_intent": "general_chat",
-                "understanding": "Failed to classify intent",
-                "actions": [],
-                "context_updates": {},
-                "needs_clarification": True,
-                "missing_info": [],
-                "follow_up_suggestion": "Could you please rephrase that?"
-            }
-        
-        return {
-            "conversational_response": conversational_response,
-            "intent_data": intent_data
-        }
-        
+        # Clean up any markdown or extra text
+        if response_text.startswith('{') and response_text.endswith('}'):
+            try:
+                classification = json.loads(response_text)
+                logger.info(f"LLM Classification: {classification}")
+                return classification
+            except json.JSONDecodeError as je:
+                logger.error(f"JSON decode error from Perplexity: {je}")
+        else:
+            logger.error(f"Invalid response format from Perplexity: {response_text[:100]}...")
+            
     except Exception as e:
-        logger.error(f"Gemini API error: {str(e)}")
+        logger.error(f"Perplexity API error: {str(e)}")
+        
+        # Default classification for errors
+        return {
+            "intent": "general",
+            "confidence": 0.3,
+            "list_name": "General",
+            "items": [],
+            "datetime": None,
+            "description": user_message,
+            "title": user_message,
+            "action": "general query"
+        }
     
     # Fallback to Emergent LLM
     try:
