@@ -2481,10 +2481,15 @@ async def startup_event():
     
     # Test LLM APIs
     try:
-        test_response = gemini_model.generate_content("Say 'API connected' and nothing else")
-        logger.info("Gemini API connected successfully")
+        test_response = await perplexity_client.chat.completions.create(
+            model="llama-3.1-sonar-small-128k-online",
+            messages=[{"role": "user", "content": "Say 'API connected' and nothing else"}],
+            max_tokens=10,
+            temperature=0.1
+        )
+        logger.info("Perplexity API connected successfully")
     except Exception as e:
-        logger.error(f"Gemini API connection failed: {str(e)}")
+        logger.error(f"Perplexity API connection failed: {str(e)}")
         
         # Test Emergent LLM fallback
         try:
