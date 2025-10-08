@@ -37,8 +37,13 @@ db_name = os.environ.get('DB_NAME', 'hudson_bot_db')
 client = AsyncIOMotorClient(mongo_url)
 db = client[db_name]
 
-# Initialize Telegram Bot
-bot = Bot(token=os.environ['TELEGRAM_TOKEN'])
+# Initialize Telegram Bot with safe defaults
+telegram_token = os.environ.get('TELEGRAM_TOKEN')
+if not telegram_token:
+    logger.warning("TELEGRAM_TOKEN not found in environment variables")
+    telegram_token = "dummy_token"  # Will fail gracefully during startup test
+
+bot = Bot(token=telegram_token)
 
 # Initialize Perplexity API (OpenAI-compatible) with fallback to Emergent LLM
 from openai import AsyncOpenAI
